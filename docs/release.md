@@ -2,6 +2,12 @@
 
 [Install](install.md) · [Contribute](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Test log](testing.md)
 
+## 0.13.0 preview
+
+[Public pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) with six installers and a [signed update manifest](updates.md). The hardware checks below still apply. Keep [0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) available for manual rollback.
+
+Test a real upgrade from 0.13.0 to a newer signed version on each desktop before describing automatic installation as supported. Include authorization refusal, unexpected exit, interrupted downloads, a corrupt package, a failed restart, recovery, and preservation of preferences. Continue the physical checks below.
+
 ## 0.12.3 preview
 
 [Public pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3). Validate each row independently. Compilation does not confirm device behavior.

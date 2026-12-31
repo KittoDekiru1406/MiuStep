@@ -99,3 +99,58 @@ func TestContactSheet(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Measure the same ankle joints as the motion inspector, including the
+// final screen-space correction on a desktop click.
+func catAnkles(t *testing.T, c pose) [4]vec {
+	t.Helper()
+	var joints boneMap
+	const n = 64
+	renderFrame(make([]byte, 4*n*n), n, c, 0, &joints)
+	var legs []bone
+	for _, b := range joints {
+		if b.color == leftColor || b.color == rightColor {
+			legs = append(legs, b)
+		}
+	}
+	if len(legs) != 16 {
+		t.Fatalf("expected four leg chains, got %d segments", len(legs))
+	}
+	return [4]vec{legs[3].from, legs[7].from, legs[11].from, legs[15].from}
+}
+
+func TestCatSwat(t *testing.T) {
+	for _, pet := range []Species{Bobtail, Shorthair} {
+		for _, action := range []string{"tap", "right", "middle"} {
+			for _, desktop := range []bool{false, true} {
+				ankles := func(seconds float64) [4]vec {
+					c := example(pet, action, seconds)
+					c.started, c.settle = desktop, 1
+					c.hitX, c.hitY = 35, 42
+					p := catAnkles(t, c)
+					if desktop {
+						camera := basis(0).pitch(-.225)
+						for i := range p {
+							p[i] = camera.local(p[i])
+						}
+					}
+					return p
+				}
+				start, raised := ankles(0), ankles(2./60)
+				down, spring, end := ankles(.1), ankles(.206), ankles(tapDuration)
+				for i := 2; i < 4; i++ {
+					if action == "tap" && i == 3 || action == "right" && i == 2 {
+						if math.Abs(raised[i].y-start[i].y) > 1 {
+							t.Fatal("support paw left the ground", pet, action, desktop)
+						}
+						continue
+					}
+					if start[i].y-raised[i].y < 19 || down[i].y-spring[i].y < 10 ||
+						end[i].y-spring[i].y < 5 || math.Abs(end[i].y-start[i].y) > .01 {
+						t.Fatal("missing windup or recovery", pet, action, desktop, start[i], raised[i], down[i], spring[i], end[i])
+					}
+				}
+			}
+		}
+	}
+}

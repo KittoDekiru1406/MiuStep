@@ -174,7 +174,67 @@ function progress(el) {
   );
 }
 const invert = (id) => id.startsWith("No");
+const updateLabels = {
+  checking: tr("Checking GitHub…"),
+  current: tr("You’re up to date."),
+  available: tr("Update available"),
+  downloading: tr("Downloading and verifying…"),
+  backup: tr("Preparing the recovery installer…"),
+  ready: tr("Download verified."),
+  installing: tr("Restarting MiuStep…"),
+  installed: tr("Update installed."),
+  restored: tr("Update failed. Your previous version was restored."),
+  invalid: tr("Could not verify this release. Nothing was installed."),
+  failed: tr("Update failed. Check your installation and free space."),
+  offline: tr("GitHub is unavailable. Check your connection and try again."),
+};
+function paintUpdate(u) {
+  if (!u) return;
+  const phase = u.Phase;
+  const transfer = phase === "downloading" || phase === "backup";
+  const ready = phase === "ready";
+  const busy = transfer || phase === "checking" || phase === "installing";
+  const showNotice = ready || phase === "available" || phase === "restored" || phase === "failed";
+  const notice = $("updateNotice");
+  notice.hidden = !showNotice;
+  notice.textContent = u.Version ? tr("Update available") + " · " + u.Version : tr("Review update");
+  $("settings").classList.toggle("hasUpdate", showNotice);
+  $("updateTitle").textContent = "MiuStep " + (u.Version || "0.13.0");
+  const label = ready && u.Manual
+    ? state.os === "darwin"
+      ? tr("Verified download. Install manually. macOS may block previews without Apple notarization.")
+      : tr("Verified download. Automatic recovery is unavailable. Use the manual installer.")
+    : updateLabels[phase] || tr("Check now or enable daily checks.");
+  if ($("updateStatus").textContent !== label) $("updateStatus").textContent = label;
+  $("notes").hidden = !u.Notes;
+  if ($("releaseNotes").textContent !== u.Notes) $("releaseNotes").textContent = u.Notes;
+  $("packageName").textContent = u.File;
+  $("updateProgress").hidden = !transfer;
+  $("updateProgress").value = u.Percent;
+  $("getUpdate").hidden = phase !== "available";
+  $("checkNow").hidden = busy || phase === "available" || ready;
+  $("cancelUpdate").hidden = !transfer && phase !== "checking";
+  $("showUpdate").hidden = !ready;
+  $("installUpdate").hidden = !ready || u.Manual;
+}
+$("updateNotice").onclick = () => {
+  show("system", $("settings"));
+  $("updateCard").scrollIntoView({block:"center"});
+  $("updateCard").querySelector("button:not([hidden])")?.focus({preventScroll:true});
+};
+for (const [id, op] of Object.entries({
+  checkNow:"check", getUpdate:"download", cancelUpdate:"cancel", showUpdate:"reveal",
+})) $(id).onclick = () => { if (!dirty) send("updates/" + op); };
+$("installUpdate").onclick = () => {
+  if (pending || dirty || !state?.update?.Version) return;
+  const question = state.os === "linux"
+    ? tr("Quit and update MiuStep? Linux may request authorization to install or restore the package.")
+    : tr("Quit MiuStep, install the verified update and restart?");
+  if (confirm(question)) send("updates/install?version=" + encodeURIComponent(state.update.Version));
+};
+
 function paint() {
+  paintUpdate(state.update);
   const s = state.prefs,
     pet = pets[s.Pet];
   $("breed").textContent = pet[0];
@@ -301,6 +361,12 @@ function send(path, body) {
         playback(false);
       }
       const result = await api(path, body);
+      if (path.startsWith("updates/install?")) {
+        ended = true;
+        playback(false);
+        document.querySelector("main").textContent = tr("Restarting MiuStep…");
+        return;
+      }
       if (path === "quit") {
         ended = true;
         playback(false);
@@ -333,7 +399,7 @@ function send(path, body) {
         atlasKey = "";
       }
       $("message").textContent =
-        tr("Could not update settings. Reopen MiuStep settings.");
+        path.startsWith("updates/") ? tr("Could not complete that update action. Try again.") : tr("Could not update settings. Reopen MiuStep settings.");
     } finally {
       if (path === "replace") arming = false;
       pending--;

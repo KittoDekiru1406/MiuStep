@@ -13,7 +13,8 @@ import (
 )
 
 type Settings struct {
-	Language string
+	Language    string
+	AutoUpdates bool
 	animation.Behavior
 	SavedCoats                               [len(Library)]int
 	Opacity                                  int

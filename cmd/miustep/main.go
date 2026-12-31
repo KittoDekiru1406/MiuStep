@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"miustep/internal/animation"
 	"miustep/internal/audio"
+	"miustep/internal/update"
 	"os"
 	"runtime"
 	"time"
@@ -20,13 +22,23 @@ var loginRun = flag.Bool("login", false, "start without onboarding")
 var headless = flag.Bool("no-open", false, "print local settings URL instead of launching browser")
 var helper = flag.Bool("cursor-guard", false, "internal cursor watchdog")
 
+var updates *update.Service
+var readyID string
+
 func main() {
+	finish := flag.String("finish-update", "", "internal update handoff")
 	png := flag.String("preview", "", "save sample poses as PNG")
 	focus := flag.String("follow-demo", "", "write 960x480 RGBA frames for one pet ID")
 	roll := flag.Bool("roll-demo", false, "write 1280x320 RGBA roll and joint comparison frames")
 	speed := flag.Bool("speed-demo", false, "write 960x480 RGBA speed comparison frames")
 	video := flag.Bool("demo", false, "write 960x480 RGBA frames to stdout")
 	flag.Parse()
+	if *finish != "" {
+		update.Finish(*finish, flag.Arg(0))
+		return
+	}
+	readyID = os.Getenv("MIUSTEP_READY")
+	os.Unsetenv("MIUSTEP_READY")
 	if *size < 64 || *size > 184 || *coatID < 0 || *coatID >= animation.PaletteCount() {
 		fmt.Fprintln(os.Stderr, "Check -size or -coat")
 		os.Exit(2)
@@ -73,6 +85,9 @@ func main() {
 	preferences.Store(&prefs)
 	*size = prefs.Size
 	*coatID = prefs.Coat
+	if dir := update.Directory(); dir != "" {
+		updates = update.New(dir)
+	}
 	defer controls()()
 	if settingsURL == "" {
 		return
@@ -82,6 +97,11 @@ func main() {
 		return
 	}
 	defer release()
+	if updates != nil && !*headless && *stop == 0 {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go updates.Run(ctx, func() bool { return preferences.Load().AutoUpdates })
+	}
 	if *headless {
 		fmt.Println(settingsURL)
 	} else if *stop == 0 && !*loginRun && (runtime.GOOS == "darwin" || first && runtime.GOOS == "windows") {
@@ -176,4 +196,8 @@ func (e *engine) presented(now time.Time, dt, idle float64) {
 	}
 	e.paint = now
 	e.frames++
+	if readyID != "" && e.frames == 2 {
+		update.Ready(readyID)
+		readyID = ""
+	}
 }

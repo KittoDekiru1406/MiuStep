@@ -1,32 +1,34 @@
-# MiuStep · 0.12.3 preview
+# MiuStep · 0.13.0 preview
 
 [English](README.md) · [Đóng góp](CONTRIBUTING.md) · [Báo lỗi bảo mật](SECURITY.md) · [Thay đổi](CHANGELOG.md)
 
-MiuStep đặt một thú cưng cạnh con trỏ. Có sáu lựa chọn gồm mèo Japanese Bobtail, mèo lông ngắn, Shiba Inu, Golden Retriever, thỏ tai dài và chiến binh Storm. Mỗi nhân vật có ba màu và nhớ lựa chọn gần nhất. Một pet theo chuột tại một thời điểm. Bản 0.12.3 dựng cả sáu nhân vật bằng hình khối 3D ngay trên máy, không cần cài Blender.
+MiuStep đặt một thú cưng cạnh con trỏ. Có sáu lựa chọn gồm mèo Japanese Bobtail, mèo lông ngắn, Shiba Inu, Golden Retriever, thỏ tai dài và chiến binh Storm. Mỗi nhân vật có ba màu và nhớ lựa chọn gần nhất. Một pet theo chuột tại một thời điểm. MiuStep dựng cả sáu nhân vật bằng hình khối 3D ngay trên máy, không cần cài Blender.
 
 Mã, hình và âm thanh do dự án tạo được cấp phép [MIT](LICENSE). Xem [NOTICE](NOTICE) cho thành phần đi kèm và [danh mục quyền tài nguyên](docs/assets.md) cho hình ảnh và âm thanh.
 
-Bản 0.12.3 chỉnh chân chạm đúng điểm bấm, thân mèo đầy hơn, tai nhỏ hơn và bổ sung phản ứng với touchpad Windows. Bản dựng Mac mới đặt mức tối thiểu macOS 13. Trên X11, ứng dụng nhận thêm lần bấm nhanh và cuộn ngang qua XInput2. Xem [phạm vi đã kiểm](docs/release.md).
+Hai giống mèo có mặt tròn hơn, tai gần nhau hơn và mắt bớt lấp lánh. Di chuột chậm để xem mèo đi so le, tăng tốc để xem mèo chạy theo từng cặp chân. Khi bấm, mèo giơ chân rồi vỗ xuống điểm bấm và bật lại.
 
-## Tải bản thử 0.12.3
+**Đang dùng [0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) hoặc cũ hơn?** Thoát MiuStep và cài đè thủ công lần này. Từ 0.13.0, mở **Thiết lập → Chung → Cập nhật** để kiểm tra [cập nhật có chữ ký](docs/updates.md) ngay hoặc bật kiểm tra hằng ngày. Ứng dụng chỉ tải khi bạn chọn. Bản Mac ký ad hoc vẫn cần cài thủ công.
+
+## Tải bản thử 0.13.0
 
 Bản DMG dùng chung cho Mac Intel và Apple Silicon từ macOS 13. Phản ứng với touchpad phụ thuộc vào sự kiện chuột do Windows gửi và vẫn cần kiểm tra trên máy thật.
 
 | macOS | Windows 10/11 | Ubuntu / Debian · X11 |
 | :---: | :---: | :---: |
-| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-linux-arm64.deb)** |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-linux-arm64.deb)** |
 
 Trên Windows và Linux, chọn **x64** nếu máy dùng Intel hoặc AMD, **ARM64** nếu dùng chip Arm. Chỉ chọn **x86** cho Windows 10 bản 32 bit. Thoát bản cũ trước khi cài. Trên Mac, kéo MiuStep vào Applications. Trên Windows, chạy tệp EXE. Trên Ubuntu, mở tệp DEB trong trình cài phần mềm.
 
 **Trước khi cài** — Bản Mac ký ad hoc và chưa được Apple công chứng. Bộ cài Windows chưa ký. Giữ nguyên các tính năng bảo vệ của hệ điều hành. Đã chạy ứng dụng trên Mac Apple Silicon và X11 ảo Ubuntu ARM64. Linux x64 đã chạy qua giả lập. Windows và Mac Intel mới được biên dịch. Chưa hỗ trợ Wayland.
 
-[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
+[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
 
 ![Màn hình chính với mèo tam thể và sáu động tác](docs/home.png)
 
 ## Cài đặt, cập nhật và gỡ
 
-Mở **Settings → General → Updates** để xem phiên bản và hướng dẫn cho máy đang dùng. Bản thử chưa tự kiểm tra cập nhật qua mạng. Trên Mac, mở DMG mới, kéo app vào Applications, chọn Replace rồi mở lại từ Applications. Mở trực tiếp từ DMG sẽ không cập nhật bản đã cài. Trên Windows, chạy bộ cài mới cùng tài khoản. Trên Linux, dùng trình quản lý gói cài DEB mới cùng kiến trúc. Kiểm tra lại pet và phím tắt sau khi nâng cấp. Nếu gặp lỗi, thoát rồi cài lại bản trước và giữ nguyên tệp thiết lập.
+Mở **Settings → General → Updates** để xem phiên bản và hướng dẫn cho máy đang dùng. Người dùng 0.12.3 cần cài bản mới thủ công lần đầu. Trên Mac, mở DMG mới, kéo app vào Applications, chọn Replace rồi mở lại từ Applications. Mở trực tiếp từ DMG sẽ không cập nhật bản đã cài. Trên Windows, chạy bộ cài mới cùng tài khoản. Trên Linux, dùng trình quản lý gói cài DEB mới cùng kiến trúc. Kiểm tra lại pet và phím tắt sau khi nâng cấp. Nếu gặp lỗi, thoát rồi cài lại bản trước và giữ nguyên tệp thiết lập.
 
 Thoát bản cũ trước khi cài đè. Nếu đổi nơi cài hoặc gỡ, hãy tắt **Mở khi đăng nhập** trước. Sao lưu tệp thiết lập trước khi hạ phiên bản.
 

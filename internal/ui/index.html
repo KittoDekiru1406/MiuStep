@@ -50,6 +50,7 @@
               ></span
             ><i></i>
           </button>
+          <button id="updateNotice" hidden></button>
           <button id="cursorLink" data-icon="pointer">Cursor settings</button>
           <div class="bottom">
             <p id="closingHint"></p>
@@ -324,10 +325,28 @@
               /></label>
             </div>
             <h3>Updates</h3>
+            <div class="group">
+              <label>Check daily<input type="checkbox" id="AutoUpdates" aria-describedby="updatePrivacy" /></label>
+            </div>
+            <p id="updatePrivacy">Checks contact GitHub and include preview releases. Downloads start only when you choose.</p>
+            <div id="updateCard">
+              <strong id="updateTitle">MiuStep 0.13.0</strong>
+              <p id="updateStatus" role="status"></p>
+              <progress hidden id="updateProgress" max="100" aria-label="Download progress"></progress>
+              <details hidden id="notes"><summary>What’s new</summary><p id="releaseNotes"></p></details>
+              <small id="packageName"></small>
+              <div id="updateActions">
+                <button id="checkNow">Check for updates</button>
+                <button hidden id="getUpdate">Download update</button>
+                <button hidden id="cancelUpdate">Cancel</button>
+                <button hidden id="installUpdate">Update &amp; restart</button>
+                <button hidden id="showUpdate">Show in folder</button>
+              </div>
+            </div>
             <details id="upgrade">
-              <summary>MiuStep 0.12.3 · Preview</summary>
+              <summary>MiuStep 0.13.0 · Preview</summary>
               <p id="installHelp"></p>
-              <p>Keep your settings by installing over the previous version. This preview does not check online for updates.</p>
+              <p>Install over the previous version to keep your settings.</p>
             </details>
             <h3>Privacy</h3>
             <p>Settings stay on this device. MiuStep reads current pointer activity without recording it. Hide your pet before sharing your screen.</p>

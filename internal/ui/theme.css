@@ -1059,3 +1059,19 @@ main.expanded #workspace {
 @media (prefers-contrast: more), (forced-colors: active) {
   :focus-visible { outline: 3px solid Highlight !important; outline-offset: 3px; }
 }
+
+/* Update checks and installation are separate user actions. */
+#updatePrivacy {font-size:13px; color:var(--soft); margin:9px 2px 13px}
+#updateCard {padding:16px; border:1px solid var(--hair); border-radius:18px; margin-bottom:12px; background:var(--paper); overflow-wrap:anywhere}
+#updateCard p {font-size:14px; margin:6px 0; color:var(--soft)}
+#updateCard small {display:block; color:var(--soft); margin-top:6px}
+#updateProgress {width:100%}
+#notes {margin:10px 0}
+#notes summary {font-weight:600; cursor:pointer}
+#releaseNotes {white-space:pre-wrap; max-height:11rem; overflow:auto; user-select:text}
+#updateActions {display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+#updateActions button,#updateNotice {padding:9px 14px; font-size:14px; border-radius:22px; font-weight:600; background:var(--base)}
+#updateActions button:first-of-type,#getUpdate:not([hidden]),#installUpdate:not([hidden]),#updateNotice {background:var(--accent); color:#171719}
+#updateNotice {margin-top:10px}
+#settings.hasUpdate {position:relative}
+#settings.hasUpdate::after {content:""; position:absolute; top:4px; right:2px; width:9px; height:9px; background:var(--accent); border:1px solid var(--ink); border-radius:50%}

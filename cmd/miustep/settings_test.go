@@ -29,6 +29,11 @@ func TestSettingsAPI(t *testing.T) {
 	}
 	s := defaults
 	s.Size = 142
+	for _, op := range []string{"check", "download", "cancel", "reveal", "install"} {
+		if request("/updates/"+op, origin, "invalid", s) != 403 || request("/updates/"+op, "https://example.org", "valid", s) != 403 {
+			t.Fatal("unprotected update route", op)
+		}
+	}
 	if request("/sample/thunder", origin, "wrong", s) != 403 || request("/sample/thunder", origin, "valid", s) != 200 || request("/sample/unknown", origin, "valid", s) != 404 {
 		t.Fatal("sample access")
 	}

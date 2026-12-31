@@ -40,7 +40,7 @@ type pose struct {
 // completes the downstroke, while a stationary press stays planted.
 const tapDuration = .31
 
-type footfall struct{ lift, press float64 }
+type footfall struct{ lift, press, rebound float64 }
 
 func (c pose) reach() float64 {
 	if c.drag || c.spin > 0 || c.dizzy > 0 {
@@ -51,6 +51,15 @@ func (c pose) reach() float64 {
 
 func (c pose) stamp() footfall {
 	t := tapDuration - c.tap
+	if c.behavior.Pet.feline() {
+		// Wind up, strike, then spring back once. A held button stops
+		// at 120 ms, before the release part of the curve.
+		return footfall{
+			lift:    ease(t/.033) * (1 - ease((t-.033)/(contactTime-.033))),
+			press:   ease((t-.033)/(contactTime-.033)) * ease(c.tap/.166),
+			rebound: ease((t-.144)/.062) * ease(c.tap/.104),
+		}
+	}
 	return footfall{
 		lift:  ease(t/.028) * (1 - ease((t-.028)/.042)),
 		press: ease((t-.03)/.04) * (1 - ease((t-.144)/.166)),

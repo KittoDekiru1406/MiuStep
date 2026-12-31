@@ -9,6 +9,7 @@ import (
 	"miustep/internal/animation"
 	"miustep/internal/audio"
 	"miustep/internal/ui"
+	"miustep/internal/update"
 	"net"
 	"net/http"
 	"os"
@@ -229,13 +230,43 @@ func handler(origin, token string) http.HandlerFunc {
 			// Stop encoding canceled previews when the client disconnects.
 			_ = enc.Encode(w, out)
 			return
+		case "/updates/check", "/updates/download", "/updates/cancel", "/updates/reveal", "/updates/install":
+			if updates == nil {
+				w.WriteHeader(409)
+				return
+			}
+			ok := true
+			switch r.URL.Path {
+			case "/updates/check":
+				ok = updates.Check()
+			case "/updates/download":
+				ok = updates.Download()
+			case "/updates/cancel":
+				updates.Cancel()
+			case "/updates/reveal":
+				ok = updates.Reveal()
+			case "/updates/install":
+				ok = updates.Install(r.URL.Query().Get("version"))
+				if ok {
+					pause(true)
+					defer quitting.Store(true)
+				}
+			}
+			if !ok {
+				w.WriteHeader(409)
+				return
+			}
 		case "/state":
 		default:
 			w.WriteHeader(404)
 			return
 		}
+		var status update.Status
+		if updates != nil {
+			status = updates.State()
+		}
 		failed := audio.Failed()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"prefs": preferences.Load(), "paused": paused.Load(), "replace": replacing.Load(), "os": runtime.GOOS, "key": hotkeyOK.Load(), "error": guardFailure.get(), "audio": failed})
+		json.NewEncoder(w).Encode(map[string]any{"update": status, "prefs": preferences.Load(), "paused": paused.Load(), "replace": replacing.Load(), "os": runtime.GOOS, "key": hotkeyOK.Load(), "error": guardFailure.get(), "audio": failed})
 	}
 }

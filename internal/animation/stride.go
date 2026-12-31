@@ -36,10 +36,10 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 			if !front {
 				stride = r.gait * (1 - .38*r.hold)
 			}
-			// Blend the diagonal trot into a gallop. Offset the two paws
-			// in a pair to give the outer paw the lead through a bend.
+			// Dogs lead through a bend. A bounding cat lands on its
+			// forepaws together, then transfers weight to the hind pair.
 			lead := side * (.26 + .13*r.bank)
-			if c.behavior.Pet == Rabbit {
+			if c.behavior.Pet == Rabbit || c.behavior.Pet.feline() {
 				lead = 0
 			}
 			bound := r.phase + lead
@@ -59,7 +59,7 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 			}
 			foot := a.at((9+1.7*r.brake)*side-2.5*r.bank, 0, reach)
 			foot.y = r.ground - (9+1.5*r.run)*stride*lift - 2*r.pull
-			press := 0.
+			press, curl := 0., 0.
 			if front {
 				if c.hits(side) {
 					if c.impact > 0 {
@@ -72,9 +72,16 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 						hits.add(point)
 					}
 					press = r.strike
-					foot.y = mix(foot.y-6*c.stamp().lift, r.ground+10.5, press)
+					stamp := c.stamp()
+					foot.y = mix(foot.y-6*stamp.lift, r.ground+10.5, press)
 					if c.started {
 						foot = s.strikePaw(c, side, foot, a.forward)
+					}
+					if c.behavior.Pet.feline() && !c.drag && c.spin == 0 && c.dizzy == 0 {
+						curl = (stamp.lift + .46*stamp.rebound) * (1 - r.hold)
+						if curl > 0 {
+							foot = s.swat(c, a, foot, side, curl)
+						}
 					}
 				}
 				x, y := c.aimX, c.aimY
@@ -100,6 +107,7 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 			}
 			knee := along(anchor, foot, .51).add(a.forward.mul(fold * (3.6 + stride*lift*3) * (1 - r.tuck)))
 			knee.y += stride*lift - 2*r.run*lift
+			knee.y += 6 * curl
 			if front && c.started && c.hits(side) && c.hitY < 0 && c.reach() > 0 {
 				// Arc around the cheek instead of intersecting the skull.
 				outside := s.cam.at(math.Copysign(35, c.hitX), 8, 21)
@@ -123,7 +131,7 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 			s.sweep(knee, foot, 5.2, 4.45, f.fur, 6)
 			// Roll the toes under as the paw clears the ground, then
 			// flatten it before contact. The heel remains at the ankle.
-			a = a.pitch(.48 * stride * lift * (1 - r.tuck) * (1 - press) * (.6 - swing))
+			a = a.pitch(.48*stride*lift*(1-r.tuck)*(1-press)*(.6-swing) - .72*curl)
 			a.origin = foot
 			paw := f.fur
 			if c.behavior.Pet == Shiba {
@@ -136,6 +144,21 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 		}
 	}
 	return hits
+}
+
+// Bend the wrist beside the cheek before the downswing. Apply this after
+// aiming so the approach to the hotspot cannot flatten the arc. At contact
+// the weight is zero and the pad lands exactly where strikePaw placed it.
+func (s *scene) swat(c pose, a axes, foot vec, side, weight float64) vec {
+	raised := a.at(14*side, 6, 18)
+	if c.started {
+		x := max(-32., min(32., c.hitX*.9)) + 3*side
+		if c.paw >= 3 {
+			x += 3 * side
+		}
+		raised = s.cam.at(x, 1, 33)
+	}
+	return along(foot, raised, weight)
 }
 
 // Invert the orthographic projection instead of treating a screen point

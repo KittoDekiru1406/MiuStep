@@ -14,6 +14,7 @@ README.md
 README.vi.md
 SECURITY.md
 build-mac.sh
+cmd/miustep-sign/main.go
 cmd/miustep/browser.go
 cmd/miustep/control.go
 cmd/miustep/frame_test.go
@@ -41,6 +42,7 @@ docs/install.md
 docs/poses.png
 docs/release.md
 docs/testing.md
+docs/updates.md
 go.mod
 internal/animation/animator.go
 internal/animation/animator_test.go
@@ -99,6 +101,16 @@ internal/ui/samples.js
 internal/ui/settings.js
 internal/ui/theme.css
 internal/ui/vi.json
+internal/update/client.go
+internal/update/install.go
+internal/update/install_darwin.go
+internal/update/install_linux.go
+internal/update/install_windows.go
+internal/update/key.go
+internal/update/manifest.go
+internal/update/service.go
+internal/update/startup_test.go
+internal/update/update_test.go
 packaging/linux.sh
 packaging/mac.sh
 packaging/source-files.txt

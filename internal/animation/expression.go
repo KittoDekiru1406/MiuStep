@@ -7,13 +7,14 @@ import "math"
 type expression struct {
 	x, y, w, height, opening float64
 	iris, brow               ink
+	feline                   bool
 }
 
 func eyes(pet Species, f coat, blink float64) expression {
-	e := expression{9.5, 2.45, 5.94, 6.68, 1 - blink, f.iris, 0}
+	e := expression{x: 7.75, y: 2.45, w: 5, height: 5.53, opening: 1 - blink, iris: f.iris, feline: pet.feline()}
 	switch pet {
 	case Shorthair:
-		e.x, e.w, e.height = 9.15, 5.28, 5.94
+		e.w, e.height = 4.8, 5.17
 	case Golden:
 		e.x, e.y, e.w, e.height = 10.35, -1, 4.57, 4.56
 		e.iris, e.brow = 0x994619, f.iris
@@ -72,17 +73,22 @@ func (e expression) openEye(h vec, base ink, u, dy float64) ink {
 	if d > 1.09 {
 		return base
 	}
+	px, py := u+.095, v+.1
 	amber := tint(0x351827, e.iris, 1.29+v)
 	color := tint(0x261521, amber, min(1, (1-d)*5))
-	px := u + .095
-	py := v + .1
-	color = tint(color, 0x160f1e, (.565-px*px-py*py*.83)*8)
 	if h.x < 0 {
 		u = -u
 	}
 	glint := (u+.29)*(u+.29) + (v+.37)*(v+.37)
-	spark := (u-.32)*(u-.32) + (v-.41)*(v-.41)
-	color = tint(color, 0xffe3b2, (.027-spark)*37)
-	color = tint(color, white, (.13-glint)*16)
+	if e.feline {
+		// A round, centred pupil with a narrow iris and one soft catchlight.
+		color = tint(color, 0x181319, (.635-d)*9)
+		color = tint(color, white, (.052-glint)*16)
+	} else {
+		color = tint(color, 0x160f1e, (.565-px*px-py*py*.83)*8)
+		spark := (u-.32)*(u-.32) + (v-.41)*(v-.41)
+		color = tint(color, 0xffe3b2, (.027-spark)*37)
+		color = tint(color, white, (.13-glint)*16)
+	}
 	return tint(base, color, sat((1.09-d)*5.4)*sat((19.7-h.z)/1.35))
 }

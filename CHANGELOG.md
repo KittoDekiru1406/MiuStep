@@ -1,6 +1,16 @@
 # Changelog
 
-[Download the 0.12.3 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) for macOS, Windows or Linux X11. Versions before 0.12.2 were local builds.
+[Download the 0.13.0 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) for macOS, Windows or Linux X11. Versions before 0.12.2 were local builds.
+
+## 0.13.0
+
+Public pre-release. Install manually if you use 0.12.3 or earlier.
+
+- Give both cats rounder faces, closer ears and softer eye highlights. The Shorthair stretches its tail out when seated.
+- Keep alternating steps at walking speed and bound in pairs at a run. Cats lift a paw, swat the click point and bounce back on release.
+- Check for new releases on demand or opt in to daily checks. Show signed release notes and download the matching package after confirmation.
+- Verify the release signature, version, size and SHA-256 before offering installation. Use the manual installer for ad hoc Mac previews or when safe recovery is unavailable.
+- Add an update helper with startup checks and rollback, plus optional Developer ID signing and notarization for maintainers.
 
 ## 0.12.3
 

@@ -16,6 +16,9 @@ func (s Species) Valid() bool {
 	return s == Bobtail || s == Shiba || s == Rabbit || s == Shorthair || s == Golden || s == Storm
 }
 
+// Empty settings use the original Bobtail rig.
+func (s Species) feline() bool { return s == Bobtail || s == Shorthair || s == "" }
+
 type Behavior struct {
 	Still                            bool `json:"-"`
 	Pet                              Species
