@@ -4,7 +4,7 @@
 
 ## 0.12.2 preview
 
-**Scope** — Source preview for contributors. Keep the system pointer visible for everyday use. A stable desktop release still needs platform testing. The Mac build uses an ad hoc signature. Windows builds are unsigned.
+**Scope** — [Desktop pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) with a Universal DMG and x64 and ARM64 installers for Windows and Linux X11. Keep the system pointer visible for everyday use. A stable desktop release still needs platform testing. The Mac build uses an ad hoc signature. Windows builds are unsigned.
 
 | Area | Evidence | Before a stable release |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Development setup](../CONTRIBUTING.md) · [Verification status](release.md)
 
-0.12.2 is a preview. Start with the normal cursor visible. If your platform has no published package, build from a reviewed checkout. You can use a package you built locally. No account or network connection is required to run it.
+Download [MiuStep 0.12.2](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) and choose the DMG, EXE or DEB for your desktop under **Assets**. The source code archives are for developers. Start with the normal cursor visible. No account or network connection is required to run it.
 
 ## Check a package
 
@@ -18,7 +18,7 @@ Choose a file for your CPU. `amd64` means Intel or AMD x64. `arm64` means Apple 
 
 1. Open the DMG. Drag **MiuStep** to **Applications**, eject the image and open the copy in Applications. For a source build, drag `dist/MiuStep.app` to Applications.
 2. Use **Miu → Settings** in the menu bar to reopen the window. The app has no permanent Dock icon.
-3. Local builds are signed ad hoc. They lack Developer ID signing and notarization. If blocked, stop and build the reviewed source with Xcode Command Line Tools and Go. Leave system protections enabled.
+3. The preview DMG and local builds use ad hoc signatures. They lack Developer ID signing and notarization. If blocked, stop and build the reviewed source with Xcode Command Line Tools and Go. Leave system protections enabled.
 
 To remove, turn off **Settings → General → Open at login**, select **Quit MiuStep**, then move the app to Trash. The DMG can be removed separately.
 

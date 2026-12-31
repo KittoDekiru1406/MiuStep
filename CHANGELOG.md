@@ -1,6 +1,6 @@
 # Changelog
 
-These are local previews. No public binaries have been released.
+[Download the 0.12.2 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) for macOS, Windows or Linux X11. Earlier previews were local builds.
 
 ## 0.12.2
 

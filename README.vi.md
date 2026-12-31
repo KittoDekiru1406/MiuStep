@@ -6,9 +6,19 @@ MiuStep đặt một thú cưng cạnh con trỏ. Có sáu lựa chọn gồm m�
 
 Mã, hình và âm thanh do dự án tạo được cấp phép [MIT](LICENSE). Xem [NOTICE](NOTICE) cho thành phần đi kèm và [danh mục quyền tài nguyên](docs/assets.md) cho hình ảnh và âm thanh.
 
-![Màn hình chính với mèo tam thể và sáu động tác](docs/home.png)
+## Tải bản thử 0.12.2
 
-**Đây là bản thử.** Đã chạy trên Mac Apple Silicon và X11 ảo Ubuntu ARM64. Các gói còn lại mới được biên dịch. Xem [bằng chứng và giới hạn](docs/testing.md) trước khi cài. Chưa có bản phát hành công khai.
+| macOS | Windows 10/11 | Ubuntu / Debian · X11 |
+| :---: | :---: | :---: |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-arm64-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-arm64.deb)** |
+
+Mac dùng chung một bản cho chip Apple và Intel. Trên Windows và Linux, chọn **x64** nếu máy dùng Intel hoặc AMD, **ARM64** nếu dùng chip Arm. Thoát bản cũ trước khi cài. Trên Mac, kéo MiuStep vào Applications. Trên Windows, chạy tệp EXE. Trên Ubuntu, mở tệp DEB trong trình cài phần mềm.
+
+**Trước khi cài** — Bản Mac ký ad hoc và chưa được Apple công chứng. Bộ cài Windows chưa ký. Giữ nguyên các tính năng bảo vệ của hệ điều hành. Đã chạy ứng dụng trên Mac Apple Silicon và X11 ảo Ubuntu ARM64. Windows, Mac Intel và Linux x64 mới được biên dịch. Chưa hỗ trợ Wayland.
+
+[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
+
+![Màn hình chính với mèo tam thể và sáu động tác](docs/home.png)
 
 ## Cài đặt, cập nhật và gỡ
 

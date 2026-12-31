@@ -6,11 +6,23 @@ A little desktop companion that walks, runs, rolls and naps beside your pointer.
 
 **0.12.2 · Developer preview** · Free and [MIT licensed](LICENSE). No account, tracking service or subscription. The system pointer stays visible by default. Sound and launch at login are opt-in.
 
+## Download 0.12.2 · Pre-release
+
+| macOS | Windows 10/11 | Ubuntu / Debian · X11 |
+| :---: | :---: | :---: |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-arm64-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-arm64.deb)** |
+
+Mac users can use the same DMG on Apple Silicon and Intel. For Windows or Linux, choose **x64** for Intel or AMD, **ARM64** for Arm. Quit any running copy first. On Mac, drag MiuStep to Applications. On Windows, run Setup. On Ubuntu, open the DEB in the software installer.
+
+**Before installing** — macOS builds are signed ad hoc and lack notarization. Windows installers are unsigned. Leave system protections enabled. We tested the app on Apple Silicon and virtual Ubuntu ARM64 X11. Windows, Intel Mac and Linux x64 still need desktop testing. Wayland is unsupported.
+
+[Release notes](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) · [SHA-256 checksums](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/SHA256SUMS) · [Install, update or remove](docs/install.md)
+
 ![MiuStep home screen with a calico Japanese Bobtail, size slider, rotation controls and six actions](docs/home.png)
 
-## Get started
+## Run from source
 
-Build from the source tree with Go 1.22+ and the [platform prerequisites](CONTRIBUTING.md#requirements). If you already have a package, use the [installation and upgrade guide](docs/install.md). There is no automatic updater.
+Build from the source tree with Go 1.22+ and the [platform prerequisites](CONTRIBUTING.md#requirements). Updates are manual.
 
 | Desktop | What has been tested | How to start |
 | --- | --- | --- |

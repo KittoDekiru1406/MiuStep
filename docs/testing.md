@@ -1,6 +1,6 @@
 # MiuStep 0.12.2 · Tự đánh giá
 
-Ngày 31/12/2026. Bản cục bộ, chưa công bố. Cần kiểm trên máy thật trước khi coi chế độ thay mũi tên đủ an toàn cho công việc hằng ngày.
+Ngày 31/12/2026. Kết quả kiểm tra tại máy phát triển trước khi phát hành bản thử. Cần kiểm trên máy thật trước khi coi chế độ thay mũi tên đủ an toàn cho công việc hằng ngày.
 
 | Góc nhìn | Đã kiểm | Giới hạn |
 | --- | --- | --- |
