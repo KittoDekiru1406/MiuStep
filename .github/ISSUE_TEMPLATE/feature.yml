@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a pet, interaction or usability improvement.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What would success look like?
+      description: Describe the interaction, devices and any accessibility needs.
+    validations:
+      required: true

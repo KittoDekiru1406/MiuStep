@@ -1,0 +1,50 @@
+name: Desktop checks
+on: [workflow_dispatch]
+permissions:
+  contents: read
+env:
+  GOMAXPROCS: '2'
+jobs:
+  verify:
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxrender-dev libxext-dev libxfixes-dev xvfb xcompmgr xdotool x11-utils nsis python3-gi gir1.2-gtk-3.0
+      - name: Verify public source and documentation
+        if: runner.os == 'Linux'
+        run: |
+          test -z "$(gofmt -l cmd internal)"
+          python3 tests/test_source.py
+          python3 packaging/source.py
+          python3 packaging/verify.py --public
+          unzip -q dist/MiuStep-source.zip -d dist/check
+          (cd dist/check/MiuStep && python3 packaging/source.py)
+          cmp dist/MiuStep-source.zip dist/check/MiuStep/dist/MiuStep-source.zip
+      - run: go test -p 2 ./...
+      - run: go vet -p 2 ./...
+      - if: runner.os == 'macOS'
+        run: ./packaging/mac.sh
+      - if: runner.os == 'Linux'
+        run: |
+          go test -race -p 2 ./...
+          ./packaging/linux.sh
+          dpkg-deb -x dist/*.deb dist/root
+          MIU_TEST_FILES=1 tests/x11.sh dist/root/usr/bin/miustep
+          ./packaging/windows.sh
+      - if: runner.os == 'Windows'
+        run: go build -p 2 -buildvcs=false -trimpath -ldflags="-H windowsgui -s -w" ./cmd/miustep

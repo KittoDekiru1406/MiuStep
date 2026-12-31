@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible desktop, motion or settings issue.
+body:
+  - type: markdown
+    attributes:
+      value: Use SECURITY.md for sensitive reports. Remove private paths and settings URLs.
+  - type: input
+    id: environment
+    attributes:
+      label: MiuStep version, OS, architecture and display scale
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Pointer mode
+      options:
+        - Alongside the pointer
+        - Experimental replacement
+        - Settings only
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the pet and motion. Use disposable files if needed.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true

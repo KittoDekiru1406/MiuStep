@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MiuStep</title>
+    <link rel="stylesheet" href="/theme.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <button id="home" aria-label="Home">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M4 5Q4 2 7 4L16 10Q20 9 24 10L33 4Q36 2 36 6L35 24C34 39 6 39 5 24Z"
+            />
+            <path fill="#efb638" d="M23 10L33 4Q36 2 36 6L35 21Q25 16 23 10" />
+            <g fill="none" stroke="var(--base)" stroke-width="2.4">
+              <circle cx="14" cy="21" r="3.3" />
+              <circle cx="26" cy="21" r="3.3" />
+            </g></svg
+          >MiuStep
+        </button>
+        <nav aria-label="Navigation">
+          <button id="browse" class="pill" aria-controls="drawer">Pets</button>
+          <button id="states" class="pill" aria-controls="poses">All motions</button>
+          <button
+            id="settings"
+            aria-label="Settings"
+            aria-controls="drawer"
+            data-icon="gear"
+          ></button>
+          <button id="avatar" aria-label="Switch pet" aria-controls="drawer">
+            <img alt="" />
+          </button>
+        </nav>
+      </header>
+      <div id="workspace">
+        <div id="intro">
+          <h1 id="breed"></h1>
+          <p id="guide"></p>
+          <button id="pause" role="switch" aria-checked="true">
+            <span
+              >Show pet<small id="status"
+                >Connecting…</small
+              ></span
+            ><i></i>
+          </button>
+          <button id="cursorLink" data-icon="pointer">Cursor settings</button>
+          <div class="bottom">
+            <p id="closingHint"></p>
+            <div>
+              <button id="quit">Quit MiuStep</button><kbd id="hint"></kbd>
+            </div>
+          </div>
+        </div>
+        <article>
+          <div id="stage">
+            <button
+              id="figure" aria-describedby="dragHint"
+              aria-label="Click to preview a paw tap. Click again to sit."
+            >
+              <i></i
+              ><canvas
+                width="384"
+                height="384"
+                role="img"
+                aria-label="Motion preview"
+              ></canvas
+              ><b id="spot"></b>
+            </button>
+            <div id="viewTools">
+              <span class="orbit-label">360°</span>
+              <span id="dragHint">Drag to rotate</span>
+              <button id="front" hidden></button>
+              <button id="zoom" data-icon="expand" aria-label="Enlarge preview" aria-pressed="false"></button>
+            </div>
+            <div id="inspector" hidden>
+              <button id="bones" aria-pressed="false" data-icon="rig">Show bones</button>
+              <select id="direction" aria-label="Direction">
+                <option value="0">Auto direction</option>
+                <option value="1">↑ Up</option>
+                <option value="2">↗ Up right</option>
+                <option value="3">→ Right</option>
+                <option value="4">↘ Down right</option>
+                <option value="5">↓ Down</option>
+                <option value="6">↙ Down left</option>
+                <option value="7">← Left</option>
+                <option value="8">↖ Up left</option>
+              </select>
+              <button id="prevFrame" data-icon="prev" aria-label="Previous frame"></button>
+              <button id="nextFrame" data-icon="next" aria-label="Next frame"></button>
+            </div>
+            <button id="pace" data-icon="motion" aria-pressed="false" hidden>Move & drag</button>
+            <div id="compass" role="group" aria-label="Direction" hidden></div>
+          </div>
+          <div id="quickSize">
+            <label for="desktopSize">Pet size</label>
+            <button id="smaller" aria-label="Smaller pet">−</button>
+            <input id="desktopSize" type="range" min="64" max="184" />
+            <button id="larger" aria-label="Larger pet">+</button>
+            <output for="desktopSize" id="desktopValue"></output>
+            <button id="fit"></button>
+          </div>
+          <div id="poses" role="group" aria-label="Motions"></div>
+          <div id="player" hidden>
+            <div class="transport">
+              <button id="play" aria-label="Pause preview"></button
+              ><select id="action" aria-label="Preview motion">
+                <option value="idle">Idle</option>
+                <option value="walk">Walk</option>
+                <option value="run">Run</option>
+                <option value="tap">Left click</option>
+                <option value="hold">Hold and drag</option>
+                <option value="roll">Roll on scroll</option>
+                <option value="shake">Spin and fall</option>
+                <option value="sleep">Sleep</option>
+                <option value="wake">Wake up</option>
+                <option value="right">Right click</option>
+                <option value="middle">Middle click</option>
+                <option value="tremble">Shake</option>
+                <option value="double">Double click</option>
+                <option value="tilt">Head tilt</option>
+                <option value="doze">Drowsy</option>
+                <option value="lie">Lie down</option>
+                <option value="stretch">Stretch</option>
+                <option value="voice">Call</option>
+                <option value="pace">Move & drag</option>
+              </select>
+              <input
+                id="timeline"
+                aria-label="Frame"
+                type="range"
+                min="0"
+                max="59"
+                value="0"
+              />
+              <output id="frame">01 / 60</output>
+              <select id="speed" aria-label="Playback speed">
+                <option value="1">1×</option>
+                <option value=".5">0.5×</option>
+                <option value=".25">0.25×</option>
+              </select>
+            </div>
+            <div class="tools">
+              <div class="swatches" role="group" aria-label="Preview background">
+                <button aria-label="Default background" aria-pressed="true"></button
+                ><button aria-label="Dark background"></button
+                ><button aria-label="Checkerboard"></button>
+              </div>
+              <button id="scale"></button><button id="return">Back</button>
+            </div>
+          </div>
+        </article>
+        <aside id="drawer" hidden aria-labelledby="heading">
+          <div class="drawerHead">
+            <h2 id="heading"></h2>
+            <button id="close" data-icon="close" aria-label="Close"></button>
+          </div>
+          <div
+            id="tabs"
+            class="segments"
+            role="group"
+            aria-label="Settings tabs"
+          >
+            <button data-view="pointer">Cursor</button
+            ><button data-view="behavior">Motion</button
+            ><button data-view="sound">Sound</button
+            ><button data-view="system">General</button>
+          </div>
+          <section id="library" hidden>
+            <div
+              class="segments"
+              id="species"
+              aria-label="Filter pets"
+              role="group"
+            >
+              <button aria-pressed="true">All</button><button>Cats</button
+              ><button>Dogs</button><button>Rabbit</button><button>Heroes</button>
+            </div>
+            <div id="pets" role="group" aria-label="Choose a pet">
+              <button data-pet="bobtail">
+                <img alt="" /><span>Bobtail</span>
+              </button>
+              <button data-pet="shiba"><img alt="" /><span>Shiba</span></button>
+              <button data-pet="rabbit"><img alt="" /><span>Rabbit</span></button>
+              <button data-pet="shorthair">
+                <img alt="" /><span>Shorthair</span>
+              </button>
+              <button data-pet="golden" aria-label="Male Golden Retriever">
+                <img alt="" /><span>Golden</span>
+              </button>
+              <button data-pet="storm"><img alt="" /><span>Storm</span></button>
+            </div>
+            <h3 id="color"></h3>
+            <div id="colors" role="group" aria-label="Coat"></div>
+            <h3>Appearance</h3>
+            <div class="group">
+              <select id="Coat" hidden aria-label="Coat"></select>
+              <label
+                >Size<span class="slider"
+                  ><input id="Size" type="range" min="64" max="184" /><output
+                    id="sizeText"
+                  ></output></span
+              ></label>
+              <label
+                >Opacity<span class="slider"
+                  ><input id="Opacity" type="range" min="30" max="100" /><output
+                    id="opacityText"
+                  ></output></span
+              ></label>
+            </div>
+          </section>
+          <section id="pointer" hidden>
+            <h3>Position</h3>
+            <div class="group">
+              <label
+                >Pet position<select id="Position">
+                  <option value="auto">Automatic</option>
+                  <option value="left">On the left</option>
+                  <option value="right">On the right</option>
+                </select></label
+              >
+            </div>
+            <h3>System cursor</h3>
+            <div class="group">
+              <div class="line">
+                <span id="mode">System pointer</span
+                ><button id="replace">Try replacement</button>
+              </div>
+            </div>
+            <h3>Click marker</h3>
+            <div id="marks" role="group" aria-label="Choose a click marker">
+              <button data-mark="paw"><i class="paw"></i>Paw</button
+              ><button data-mark="dot"><i></i>Dot</button
+              ><button data-mark="ring"><i class="ring"></i>Ring</button>
+            </div>
+            <p id="why"></p>
+          </section>
+          <section id="behavior" hidden>
+            <h3>Move</h3>
+            <div class="group">
+              <label
+                >Follow speed<select id="Pace">
+                  <option value="-1">Relaxed</option>
+                  <option value="0">Balanced</option>
+                  <option value="1">Close</option>
+                </select></label
+              >
+              <label
+                >Reduce motion<input type="checkbox" id="QuietMotion"
+              /></label>
+            </div>
+            <h3>Reactions</h3>
+            <div class="group">
+              <label
+                >Paw taps and drags<input type="checkbox" id="NoTap"
+              /></label>
+              <label
+                >Tap sparks and ripples<input type="checkbox" id="NoImpact"
+              /></label>
+              <label>Roll on scroll<input type="checkbox" id="NoRoll" /></label>
+              <label
+                >React to shaking<input type="checkbox" id="NoShake"
+              /></label>
+            </div>
+            <p id="motionNote"></p>
+          </section>
+          <section id="sound" hidden>
+            <h3>Sound effects</h3>
+            <div class="group">
+              <label
+                >Interaction sounds<input type="checkbox" id="Sound"
+              /></label>
+              <label>Steps, sprint, shake, roll and drag<input type="checkbox" id="MotionSound" /></label>
+              <label
+                >App volume<span class="slider"
+                  ><input id="Volume" type="range" min="0" max="100" /><output
+                    id="volumeText"
+                  ></output></span
+              ></label>
+            </div>
+            <h3><button id="listen" data-icon="play">Preview sounds</button></h3>
+            <p id="callHint"></p>
+            <p id="audio" role="status"></p>
+            <div class="samples">
+              <button id="voice" data-icon="play">Wake up</button
+              ><button id="rest" data-icon="play">Sleep</button
+              ><button id="tap" data-icon="play">Tap</button
+              ><button id="roll" data-icon="play">Roll</button
+              ><button id="drag" data-icon="play">Drag</button
+              ><button id="drop" data-icon="play">Release</button
+              ><button id="stride" data-icon="play">Steps</button>
+              <button id="dash" data-icon="play">Sprint</button>
+              <button id="rattle" data-icon="play">Shake</button>
+              <button id="axe" data-icon="play">Axe</button>
+              <button id="hammer" data-icon="play">Hammer</button>
+              <button id="thunder" data-icon="play">Thunder</button>
+              <button data-icon="mute" id="mute">Mute now</button>
+            </div>
+          </section>
+          <section id="system" hidden>
+            <div class="group">
+              <label>Language<select id="Language">
+                <option value="en">English</option>
+                <option value="vi">Tiếng Việt</option>
+              </select></label>
+            </div>
+            <h3>Shortcut and login</h3>
+            <div class="group">
+              <label
+                >Show or hide pet<select id="Shortcut">
+                  <option value="M">M</option>
+                  <option value="J">J</option>
+                </select></label
+              >
+              <label
+                >Open at login<input id="Startup" type="checkbox"
+              /></label>
+            </div>
+            <h3>Updates</h3>
+            <details id="upgrade">
+              <summary>MiuStep 0.12.2 · Preview</summary>
+              <p id="installHelp"></p>
+              <p>Keep your settings by installing over the previous version. This preview does not check online for updates.</p>
+            </details>
+            <h3>Privacy</h3>
+            <p>Settings stay on this device. MiuStep reads current pointer activity without recording it. Hide your pet before sharing your screen.</p>
+            <div class="samples">
+              <button id="reset" data-icon="reset">Reset to defaults</button
+              ><small>MiuStep · MIT</small>
+            </div>
+          </section>
+        </aside>
+      </div>
+      <div id="message" role="status"></div>
+    </main>
+    <script src="/app.js"></script>
+    <script src="/motion.js"></script>
+    <script src="/samples.js"></script>
+    <script src="/settings.js"></script>
+  </body>
+</html>

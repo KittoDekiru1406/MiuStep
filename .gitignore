@@ -1,0 +1,15 @@
+/dist/
+/node_modules/
+.DS_Store
+.serena/
+__pycache__/
+*.pyc
+*.test
+/miustep
+/miustep.exe
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key

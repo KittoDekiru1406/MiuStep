@@ -1,0 +1,341 @@
+const { chromium } = require("playwright-core");
+const { spawn } = require("child_process"),
+  fs = require("fs"),
+  assert = require("assert");
+(async () => {
+  assert.equal(process.platform, "darwin");
+  fs.mkdirSync("dist", { recursive: true });
+  const home = fs.mkdtempSync(process.cwd() + "/dist/miu-test-");
+  const app = spawn(
+    process.argv[2] || "dist/MiuStep.app/Contents/MacOS/MiuStep",
+    ["-no-open", "-duration", "125s"],
+    { env: { ...process.env, HOME: home } },
+  );
+  app.stderr.pipe(process.stderr);
+  const url = await new Promise((resolve, reject) => {
+    app.on("error", reject);
+    app.once("exit", () => reject(Error("app closed before returning URL")));
+    app.stdout.once("data", (x) => resolve(x.toString().trim()));
+  });
+  let browser;
+  try {
+    browser = await chromium.launch({
+      channel: "chrome",
+      headless: true,
+      args: ["--renderer-process-limit=1", "--disable-background-networking"],
+    });
+    const page = await browser.newPage({
+      viewport: { width: 994, height: 698 },
+    });
+    page.setDefaultTimeout(8500);
+    const errors = [];
+    page.on("requestfailed", (request) => {
+      const failure = request.failure().errorText;
+      if (failure !== "net::ERR_ABORTED")
+        errors.push(new URL(request.url()).pathname + " " + failure);
+    });
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error") console.log(m.text().slice(0, 160));
+    });
+    const el = (id) => page.locator("#" + id);
+    const shot = (name) =>
+      page.screenshot({ path: "dist/" + name + ".png", fullPage: true });
+    await page.addInitScript(() => {
+      window.samples = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        window.samples.push(this.context.state === "running" &&
+          this.buffer.getChannelData(0).some(x => Math.abs(x) > .004));
+        return start.apply(this, args);
+      };
+    });
+    await page.goto(url);
+    await page.waitForFunction(() => typeof atlas != "undefined" && atlas);
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    assert.equal((await el("states").innerText()).trim(), "All motions");
+    await shot("studio");
+
+    const wait = () => page.waitForFunction(() => atlas && pending === 0);
+    const open = async (id) => {
+      await el(id).click();
+      await wait();
+    };
+    const tab = async (id) => page.locator('[data-view="' + id + '"]').click();
+    const pet = async (name) => {
+      await page.locator('[data-pet="' + name + '"]').click();
+      await wait();
+    };
+    assert.equal(await page.evaluate(() => canvas.width),960);
+    await open("larger");
+    assert.equal(await el("Size").inputValue(), "104");
+    assert.equal(await page.locator("canvas").evaluate(e=>e.offsetWidth),104);
+    await open("smaller");
+    await open("fit");
+    const frontPixels = await page.evaluate(() => canvas.toDataURL());
+    const rect = await el("figure").boundingBox();
+    await page.mouse.move(rect.x+90, rect.y+120);
+    await page.mouse.down();
+    await page.mouse.move(rect.x+270, rect.y+120, {steps:9});
+    await page.mouse.up();
+    await page.waitForFunction(front=>canvas.width===960 && orbitAngle===180 &&
+      !playing && canvas.toDataURL()!==front, frontPixels);
+    assert.equal(await el("action").inputValue(), "idle");
+    await shot("rear");
+    await el("figure").press("ArrowRight");
+    assert.equal(await page.evaluate(()=>orbitAngle),195);
+    await open("front");
+    await page.waitForFunction(front=>canvas.toDataURL()===front,frontPixels);
+    await open("zoom");
+    await page.waitForFunction(()=>canvas.width===960 && zoomed);
+    await shot("zoom");
+    await page.keyboard.press("Escape");
+    assert(await page.evaluate(()=>!zoomed));
+    await open("browse");
+    await pet("storm");
+    assert(await page.evaluate(()=>canvas.width===960 && !playing && atlasKey.includes("pet=storm")));
+    await shot("hero");
+    await open("settings");
+    await tab("sound");
+    assert.equal(await el("voice").innerText(), "Battle cry");
+    assert(await el("tap").isHidden());
+    for (const name of ["voice", "axe", "hammer", "thunder"]) {
+      const before = await page.evaluate(() => window.samples.length);
+      await el(name).click();
+      await page.waitForFunction(n => window.samples.length > n, before);
+    }
+    await shot("weapon-sounds");
+    await open("browse");
+    assert.equal(await page.locator("#poses button:visible").count(), 6);
+    assert.equal(await page.locator('[data-action="tap"]').innerText(), "Left axe");
+    assert.equal(await page.locator('[data-action="right"]').innerText(), "Right hammer");
+    for (const [button,action] of [["right","right"],["middle","middle"],["left","tap"]]) {
+      await el("figure").click({button});
+      await page.waitForFunction(id => $("action").value === id && atlasKey.includes("action="+id+"&"), action);
+    }
+    await page.locator('[data-action="tap"]').click();
+    await wait();
+    assert.equal(await el("action").inputValue(), "idle");
+    await page.locator('[data-pet="golden"]').click();
+    await page.locator('[data-pet="rabbit"]').click();
+    await page.locator('[data-pet="storm"]').click();
+    await wait();
+    assert(await page.evaluate(()=>canvas.width===960 && atlasKey.includes("pet=storm") && singleFrame));
+    await shot("library");
+    await page.locator("#species button").nth(1).click();
+    assert.equal(await page.locator("#pets button:visible").count(), 2);
+    await pet("shorthair");
+    await page.locator("#species button").first().click();
+    await shot("shorthair");
+    await page.keyboard.press("Escape");
+    assert(await el("drawer").isHidden());
+    await shot("black");
+    await open("avatar");
+    await page.locator("#species button").nth(2).click();
+    assert.equal(await page.locator("#pets button:visible").count(), 2);
+    await pet("golden");
+    await page.waitForTimeout(1810);
+    await shot("golden-library");
+    await open("close");
+    await page.waitForFunction(() => frame < 30);
+    await shot("golden");
+    await open("browse");
+    await page.locator("#species button").first().click();
+    await pet("shiba");
+    await page.locator("#colors button").nth(1).click();
+    await wait();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForFunction(() => document.querySelector('[data-pet="shiba"] img').dataset.src.includes("coat=1"));
+    await page.waitForFunction(() => frame < 15);
+    await shot("studio-dark");
+    await pet("rabbit");
+    await page.setViewportSize({ width: 375, height: 690 });
+    await shot("studio-narrow");
+    assert(
+      await page.evaluate(() => document.documentElement.scrollWidth <= 375),
+    );
+    await page.setViewportSize({ width: 994, height: 698 });
+    await page.emulateMedia({ colorScheme: "light" });
+    await pet("shiba");
+    assert.equal(await el("Coat").inputValue(), "1");
+    await pet("bobtail");
+    await el("Size").fill("143");
+    await el("Opacity").fill("78");
+    await wait();
+    await open("states");
+    await page.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll("#poses img")).filter(
+          (i) => i.naturalWidth > 0,
+        ).length === 18,
+    );
+    for (const button of await page.locator("#poses button").all()) {
+      await button.click();
+      await page.waitForFunction(
+        () =>
+          atlas &&
+          atlasKey.includes(
+            "action=" + document.getElementById("action").value + "&",
+          ),
+      );
+    }
+    await el("action").selectOption("roll");
+    await wait();
+    assert.equal(await el("timeline").getAttribute("max"), "119");
+    await el("timeline").fill("37");
+    await open("bones");
+    await el("direction").selectOption("3");
+    await wait();
+    await el("nextFrame").click();
+    assert.equal(await el("timeline").inputValue(), "38");
+    await el("prevFrame").click();
+    assert.equal(await el("timeline").inputValue(), "37");
+    await page.waitForFunction(() => document.querySelector("canvas").width === 768);
+    assert(await page.evaluate(() => atlasKey.includes("direction=3&bones=1")));
+    await shot("bones");
+    await open("play");
+    await page.waitForFunction(()=>playing && !singleFrame && frame!==37);
+    await open("play");
+    await page.setViewportSize({width:375, height:812});
+    await shot("bones-mobile");
+    await page.setViewportSize({width:994, height:698});
+    await el("direction").selectOption("0");
+    await wait();
+    await open("bones");
+    await open("pace");
+    assert.equal(await el("action").inputValue(), "pace");
+    assert.equal(await el("timeline").getAttribute("max"), "239");
+    assert(await el("direction").isEnabled());
+    await el("timeline").fill("56");
+    await shot("pace");
+    for (const direction of [1,2,3,4,5,6,7,8,0]) {
+      await page.locator('#compass button[value="'+direction+'"]').click();
+      assert.equal(await el("direction").inputValue(), String(direction));
+      assert(await page.evaluate(n=>atlasKey.includes("direction="+n),direction));
+    }
+    await wait();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await el("timeline").inputValue(), "57");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await el("timeline").inputValue(), "56");
+    await el("action").selectOption("tap");
+    await wait();
+    assert.equal(await el("timeline").getAttribute("max"), "59");
+    await el("speed").selectOption(".25");
+    await el("timeline").fill("8");
+    await page.waitForTimeout(240);
+    assert.equal(await el("timeline").inputValue(), "8");
+    await shot("motion");
+    await el("figure").dblclick();
+    await wait();
+    assert.equal(await el("action").inputValue(), "double");
+    await el("scale").click();
+    assert.equal(
+      await page.locator("canvas").evaluate((e) => e.offsetWidth),
+      143,
+    );
+    await open("settings");
+    await page.waitForTimeout(320);
+    await shot("pointer");
+    await el("Position").selectOption("right");
+    await page.locator('[data-mark="ring"]').click();
+    await wait();
+    await page.locator('[data-mark="paw"]').click();
+    await wait();
+    assert.equal(await page.evaluate(() => state.prefs.Marker), "paw");
+    await tab("behavior");
+    assert(await el("NoImpact").isChecked());
+    await el("NoTap").click();
+    await wait();
+    assert(await el("NoImpact").isDisabled());
+    await el("NoTap").click();
+    await wait();
+    await el("NoImpact").click();
+    await wait();
+    await open("figure");
+    assert(await page.evaluate(() => atlasKey.includes("impact=0")));
+    await shot("behavior");
+    await el("NoRoll").click();
+    await el("QuietMotion").click();
+    await wait();
+    assert(await el("NoRoll").isDisabled());
+    assert(await el("NoImpact").isDisabled());
+    await el("QuietMotion").click();
+    await tab("sound");
+    assert(await el("MotionSound").isDisabled());
+    assert.equal(await el("voice").innerText(), "Meow meow");
+    assert(await el("thunder").isHidden());
+    for (const name of ["listen","voice","rest","tap","roll","drag","drop","stride","dash","rattle"]) {
+      const before = await page.evaluate(() => window.samples.length);
+      await el(name).click();
+      await page.waitForFunction(n => window.samples.length > n, before);
+    }
+    assert(await page.evaluate(() => window.samples.every(Boolean)));
+    await page.waitForFunction(()=>!sampling);
+    await el("Volume").fill("0");
+    await wait();
+    await el("tap").click();
+    assert.match(await el("audio").innerText(), /zero/);
+    await el("Sound").click();
+    await el("MotionSound").click();
+    await wait();
+    assert(await page.evaluate(() => state.prefs.MotionSound));
+    await shot("sounds");
+    await el("Sound").click();
+    await el("Volume").fill("15");
+    await tab("system");
+    await el("Shortcut").selectOption("J");
+    await wait();
+    const prefs = JSON.parse(
+      fs.readFileSync(
+        home + "/Library/Application Support/MiuStep/settings.json",
+      ),
+    );
+
+    assert(
+      prefs.Position === "right" &&
+        prefs.Opacity === 78 &&
+        prefs.Size === 143 &&
+        prefs.NoRoll &&
+        prefs.NoImpact && !prefs.NoTap &&
+        prefs.Shortcut === "J" &&
+        prefs.Volume === 15 && prefs.MotionSound && !prefs.Sound,
+    );
+    await page.reload();
+    await page.waitForFunction(() => state?.prefs.Shortcut === "J");
+    assert(await page.evaluate(() => state.prefs.NoImpact));
+    await open("settings");
+    await tab("system");
+    assert.equal(await el("Language").inputValue(), "en");
+    await page.locator("#upgrade summary").click();
+    assert((await el("installHelp").innerText()).includes("Applications"));
+    await shot("general");
+    await el("Language").selectOption("vi");
+    await page.waitForFunction(() => document.documentElement.lang === "vi" && typeof atlas !== "undefined" && atlas);
+    await page.getByText("Tất cả động tác").waitFor();
+    await shot("vietnamese");
+    await open("settings");
+    await tab("system");
+    assert.equal(await el("Language").inputValue(), "vi");
+    await el("Language").selectOption("en");
+    await page.waitForFunction(() => document.documentElement.lang === "en" && typeof atlas !== "undefined" && atlas);
+    await el("pause").click();
+    await page.getByText("Hidden", {exact:true}).waitFor();
+    await open("settings");
+    await tab("system");
+    page.on("dialog", (d) => d.accept());
+    await el("reset").click();
+    await page.waitForFunction(() => state.prefs.Size === 96 && !state.paused);
+    assert(!(await page.evaluate(() => state.prefs.NoImpact)));
+    await el("close").click();
+    await el("quit").click();
+    await page.getByText("MiuStep has quit.").waitFor();
+    await page.waitForTimeout(300);
+    assert.deepEqual(errors, []);
+    console.log("UI OK");
+  } finally {
+    if (browser) await browser.close();
+    if (app.exitCode === null) app.kill();
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+})();
