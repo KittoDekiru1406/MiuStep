@@ -17,7 +17,7 @@ cp LICENSE "$stage/usr/share/doc/miustep/copyright"
 cp NOTICE "$stage/usr/share/doc/miustep/"
 cat > "$stage/DEBIAN/control" <<META
 Package: miustep
-Version: 0.12.3
+Version: 0.13.0
 Architecture: $arch
 Maintainer: MiuStep contributors <contributors@miustep.invalid>
 Depends: libc6 (>= 2.34), libx11-6, libxext6, libxrender1, libxfixes3, libxi6, xdg-utils, alsa-utils

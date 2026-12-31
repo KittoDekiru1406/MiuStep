@@ -19,7 +19,7 @@
                        completionHandler:(void (^)(BOOL))completion {
     NSAlert *alert = [NSAlert new];
     alert.messageText = message;
-    [alert addButtonWithTitle:useVietnamese() ? @"Khôi phục" : @"Reset"];
+    [alert addButtonWithTitle:useVietnamese() ? @"Tiếp tục" : @"Continue"];
     [alert addButtonWithTitle:useVietnamese() ? @"Hủy" : @"Cancel"];
     [alert beginSheetModalForWindow:self.window
                   completionHandler:^(NSModalResponse response) {

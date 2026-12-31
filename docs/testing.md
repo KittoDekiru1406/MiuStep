@@ -1,5 +1,12 @@
 # MiuStep · Kết quả kiểm thử
 
+## 0.13.0 · Bản thử công khai
+
+- Kiểm tra khớp chân của Bobtail và Shorthair ở tốc độ 110, 820 và 1300 điểm/giây. Đo độ nhấc chân và bật lại khi bấm trái, phải và giữa ở màn hình xem trước và với đầu vào mô phỏng trên desktop.
+- Trên Mac Apple Silicon, chạy thử DMG Universal trong 15 giây. Trong 822 mẫu khi hoạt động, thời gian vẽ ở phân vị 95 là 2,98 ms. Chưa đo pin hay độ trễ đầu vào trong phiên dài.
+- Kiểm tra giao diện bằng Chrome headless và hồ sơ tạm. Kiểm chữ ký, tệp sai nội dung, hủy tải, phục hồi khi khởi động lỗi bằng mô phỏng. Đã thử tải sáu bộ cài qua nguồn cập nhật giả lập. Cần bản ký tiếp theo để kiểm nâng cấp thực tế từ 0.13.0.
+- Ubuntu 24.04 X11 với Xvfb trên ARM64 và x64 giả lập đã qua thử kéo tệp, chọn chữ và khôi phục con trỏ. Trên ARM64, nâng cấp thủ công từ 0.12.3 rồi quay về bản cũ giữ nguyên tệp thiết lập. Windows mới được biên dịch và kiểm tra nội dung bộ cài. Xem [các bước còn cần thử trên thiết bị thật](release.md).
+
 ## 0.12.3 · Bản thử công khai
 
 Ngày 31/12/2026. [Ma trận kiểm thử](release.md) liệt kê phần cần kiểm trên thiết bị thật.

@@ -19,8 +19,12 @@ func (s *scene) face(r skeleton, pet Species, f coat, t float64) {
 		return
 	}
 	rabbit, dog := pet == Rabbit, pet == Shiba
-	s.ball(h, 0, 0, 0, 21.2, 18.5, 18.5, f.fur, 6)
-	s.ball(h, 0, 5, 3, 21.2, 14.4, 16.1, f.fur, 6)
+	width, cheekWidth, earX, flare := 21.2, 21.2, 13.4, .16
+	if pet.feline() {
+		width, cheekWidth, earX, flare = 18.9, 17.65, 10.7, .095
+	}
+	s.ball(h, 0, 0, 0, width, 18.5, 18.5, f.fur, 6)
+	s.ball(h, 0, 5, 3, cheekWidth, 14.4, 16.1, f.fur, 6)
 	for _, side := range []float64{-1, 1} {
 		ear := f.fur
 		if pet == Bobtail {
@@ -30,15 +34,15 @@ func (s *scene) face(r skeleton, pet Species, f coat, t float64) {
 			}
 		}
 		a := h
-		a.origin = h.at(13.4*side, -10, -1)
-		a = a.pitch(-.52*r.curl - .31*r.follow - .18*r.pull).roll(side * (.16 + r.listen(t, side) + .06*math.Sin(3*t+side) + .09*r.gait*math.Sin(2*r.phase+side)))
+		a.origin = h.at(earX*side, -10, -1)
+		a = a.pitch(-.52*r.curl - .31*r.follow - .18*r.pull).roll(side * (flare + r.listen(t, side) + .06*math.Sin(3*t+side) + .09*r.gait*math.Sin(2*r.phase+side)))
 		if rabbit {
 			a = a.roll(side * (.265 + .45*r.nap + .255*side + .12*side*math.Sin(t*3))).pitch(-.19 - .44*r.gait)
 			r.joints.chain(earColor, h.origin, a.origin, a.at(0, -13, 0), a.at(0, -26, 0))
 			s.ball(a, 0, -13, 0, 6.8, 17, 4.9, ear, 3)
 			s.ball(a, 0, -14, 3.45, 3.6, 13.6, 2, paint{0xffd8c3, f.ear}, 0)
 		} else {
-			height, base, tip := 15.2, 8.35, 1.48
+			height, base, tip := 15.2, 7.7, 1.48
 			if pet == Shorthair {
 				height = 16.35
 			}

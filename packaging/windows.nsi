@@ -19,7 +19,7 @@ ShowInstDetails show
 !macro EnsureStopped
  FindWindow $0 "MiuStep"
  StrCmp $0 0 +3
- MessageBox MB_OK "Exit MiuStep from the tray before continuing."
+ MessageBox MB_OK "Exit MiuStep from the tray before continuing." /SD IDOK
  Abort
 !macroend
 Section
@@ -31,7 +31,7 @@ Section
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateShortcut "$SMPROGRAMS\MiuStep.lnk" "$INSTDIR\MiuStep.exe"
  WriteRegStr HKCU "${UNKEY}" "DisplayName" "MiuStep"
- WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.12.3"
+ WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.13.0"
  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"

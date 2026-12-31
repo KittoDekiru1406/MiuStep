@@ -97,3 +97,29 @@ func TestSpeedSheet(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCatFootPairs(t *testing.T) {
+	for _, pet := range []Species{Bobtail, Shorthair} {
+		for _, speed := range []float64{110, 820, 1300} {
+			c := pose{behavior: Behavior{Pet: pet}, orientation: facing(.73)}
+			for i := 0; i < 60; i++ {
+				c.move(speed/120, 0, 1./120)
+			}
+			c.travel.bank = .65
+			for i := 0; i < 8; i++ {
+				c.phase = tau * float64(i) / 8
+				p := catAnkles(t, c)
+				for _, j := range []int{0, 2} {
+					delta := basis(c.body).local(p[j].sub(p[j+1]))
+					gap := math.Hypot(delta.y, delta.z)
+					if speed > 800 && gap > .001 || speed == 110 && gap < 1 {
+						t.Fatal("incorrect left/right phasing", pet, speed, i, j, delta)
+					}
+				}
+				if speed > 800 && (i == 2 && p[0].y > p[2].y-8 || i == 6 && p[2].y > p[0].y-8) {
+					t.Fatal("fore and hind paws must take turns supporting the body", pet, speed, i, p)
+				}
+			}
+		}
+	}
+}

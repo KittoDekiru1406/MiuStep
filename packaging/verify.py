@@ -42,6 +42,7 @@ def verify(public):
     check(version, "Expected a preview version in NOTICE")
     v = version.group(1)
     for path, marker in {
+        "internal/update/manifest.go": f'const Version = "{v}"',
         "build-mac.sh": f"<key>CFBundleShortVersionString</key><string>{v}</string>",
         "packaging/linux.sh": f"Version: {v}\n",
         "packaging/windows.nsi": f'"DisplayVersion" "{v}"',

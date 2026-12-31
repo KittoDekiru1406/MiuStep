@@ -59,6 +59,13 @@ func change(edit func(*Settings)) error {
 		return err
 	}
 	preferences.Store(&s)
+	if updates != nil && old.AutoUpdates != s.AutoUpdates {
+		if s.AutoUpdates {
+			updates.Enable(func() bool { return preferences.Load().AutoUpdates })
+		} else {
+			updates.StopAuto()
+		}
+	}
 	if !s.Sound || s.Volume == 0 {
 		audio.Silence()
 	}

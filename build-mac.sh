@@ -54,8 +54,8 @@ cat > "$APP/Info.plist" <<PLIST
 <key>CFBundleExecutable</key><string>MiuStep</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>MiuStep</string>
-<key>CFBundleShortVersionString</key><string>0.12.3</string>
-<key>CFBundleVersion</key><string>15</string>
+<key>CFBundleShortVersionString</key><string>0.13.0</string>
+<key>CFBundleVersion</key><string>16</string>
 <key>LSMinimumSystemVersion</key><string>${MACOSX_DEPLOYMENT_TARGET}</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
@@ -63,7 +63,15 @@ cat > "$APP/Info.plist" <<PLIST
 PLIST
 plutil -lint "$APP/Info.plist"
 cp LICENSE NOTICE "$APP/Resources/"
-codesign --force --sign - "$work/MiuStep.app"
+if [ -n "${MIUSTEP_DEVELOPER_ID:-}" ]; then
+ case "$MIUSTEP_DEVELOPER_ID" in
+   "Developer ID Application: "*) ;;
+   *) echo "Choose a Developer ID Application identity" >&2; exit 2 ;;
+ esac
+ codesign --force --options runtime --timestamp --sign "$MIUSTEP_DEVELOPER_ID" "$work/MiuStep.app"
+else
+ codesign --force --sign - "$work/MiuStep.app"
+fi
 codesign --verify --strict "$work/MiuStep.app"
 # Keep the previous build intact until the fresh bundle passes verification.
 dest="$output/MiuStep.app"

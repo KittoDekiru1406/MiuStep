@@ -54,6 +54,9 @@ func (mem *scratch) render(buf []byte, n int, c pose, palette int, joints *boneM
 	hold := c.hold
 	strike := press.press * (1 - hold)
 	compress := strike*6 - press.lift*1.85
+	if c.behavior.Pet.feline() {
+		compress -= (2.1*press.lift + 5.2*press.rebound) * (1 - hold)
+	}
 	if c.paired {
 		compress += 1.85*strike - 1.6*press.lift
 	}

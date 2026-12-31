@@ -94,7 +94,8 @@ func (s *scene) tail(r skeleton, c pose, f coat) {
 		thick := 6.8
 		if cat {
 			height = mix(-35+3*wag, 13, r.sit)
-			length -= 4
+			// Let the long tail unfurl beside the haunches when sitting.
+			length += 6*r.sit*(1-r.tuck) - 4
 			thick = 3.9
 		}
 		height += 8*r.follow - 9*r.brake + 3*r.run*math.Sin(r.phase-.8)

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Development setup](../CONTRIBUTING.md) · [Verification status](release.md)
 
-Download [MiuStep 0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) and choose the DMG, EXE or DEB for your desktop under **Assets**. The source code archives are for developers. Start with the normal cursor visible. No account or network connection is required to run it.
+Download [MiuStep 0.13.0](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) and choose the DMG, EXE or DEB for your desktop under **Assets**. The source code archives are for developers. Start with the normal cursor visible. No account or network connection is required to run it.
 
 ## Check a package
 
@@ -16,7 +16,7 @@ Choose a file for your CPU. `amd64` means Intel or AMD x64. `arm64` means Apple 
 
 ## macOS
 
-Check **About This Mac** before downloading. The 0.12.3 Universal DMG targets macOS 13 and newer on Apple Silicon and Intel. Hardware verification is still pending on older releases.
+Check **About This Mac** before downloading. The 0.13.0 Universal DMG targets macOS 13 and newer on Apple Silicon and Intel. Hardware verification is still pending on older releases.
 
 1. Open the DMG. Drag **MiuStep** to **Applications**, eject the image and open the copy in Applications. For a source build, drag `dist/MiuStep.app` to Applications.
 2. Use **Miu → Settings** in the menu bar to reopen the window. The app has no permanent Dock icon.
@@ -28,7 +28,7 @@ To remove, turn off **Settings → General → Open at login**, select **Quit Mi
 
 Check **Settings → System → About → System type**. Choose amd64 for an x64 processor with 64-bit Windows or arm64 for Windows on Arm. Choose the 386 installer only for 32-bit Windows 10. Windows 11 targets x64 and ARM64.
 
-If the pet follows a finger but does not react to taps or scrolling, check that Windows itself receives taps and two-finger scrolling. Verify the pet’s click and scroll reactions are on and reduced motion is off. The [device checklist](release.md#windows-touchpad-checks) covers 0.12.3.
+If the pet follows a finger but does not react to taps or scrolling, check that Windows itself receives taps and two-finger scrolling. Verify the pet’s click and scroll reactions are on and reduced motion is off. The [device checklist](release.md#windows-touchpad-checks) covers 0.13.0.
 
 The installers are unsigned test builds for the current account. Native Windows verification is pending. Leave security controls enabled. If you prefer to build, run these commands in PowerShell from the source root with Go installed.
 
@@ -56,7 +56,7 @@ Opening MiuStep again brings settings back in the browser. To remove, turn off *
 
 ## Updates and rollback
 
-1. Check **Settings → General → Updates**. Downloads and updates are manual.
+1. From 0.12.3 or earlier, install 0.13.0 manually. From 0.13.0, use **Settings → General → Updates** to check GitHub now or enable daily checks. Review the notes, download and confirm **Update & restart** when offered. For **Show in folder**, follow the manual steps below. See [verification and recovery](updates.md).
 2. Turn off login startup if moving the app. Quit the running copy. Back up the settings file below if it exists. Keep the old package until you have checked the update.
 3. Replace the app in Applications, rerun the Windows installer for the same account, or install the newer DEB. Preserve the previous path.
 4. Launch once. Verify version, pet, shortcut and sound. Cursor replacement starts off. If the new version fails, quit and reinstall the previous package. Restore its settings backup while the app is closed.
@@ -64,13 +64,13 @@ Opening MiuStep again brings settings back in the browser. To remove, turn off *
 ## Cursor recovery
 
 - Try **Control + Option + M** on macOS or **Ctrl + Alt + M** on Windows and X11. If there is a conflict, change M to J in **General** and test again. Keep the native pointer if the shortcut fails.
-- In the 0.12.3 preview on Mac and X11, press **Esc** while settings has focus or choose **Restore pointer** in the header. This leaves the pet visible. In other apps, use the global shortcut above.
+- In the 0.13.0 preview on Mac and X11, press **Esc** while settings has focus or choose **Restore pointer** in the header. This leaves the pet visible. In other apps, use the global shortcut above.
 - If the marker lags, duplicates or disappears, use the shortcut, **Restore pointer** in Cursor settings, or **Quit MiuStep**. If unresponsive, end MiuStep from the OS process manager.
 - The watchdog in experimental mode requests recovery on loss of the app heartbeat. Recovery after crashes, sleep and display changes still needs physical testing. Windows keeps the native pointer.
 
 ## Local files and privacy
 
-No account, analytics or online update checks. A temporary server on 127.0.0.1 serves settings. Do not share its session URL. Browser history may persist on Windows and Linux. Close settings and quit on a shared machine. Hide the pet before sharing your screen.
+No account or analytics. Update checks are off by default. When requested, GitHub sees the network address, and the downloaded filename identifies the platform. A temporary server on 127.0.0.1 serves settings. Do not share its session URL. Browser history may persist on Windows and Linux. Close settings and quit on a shared machine. Hide the pet before sharing your screen.
 
 | OS | Preferences | Optional login entry |
 | --- | --- | --- |

@@ -66,6 +66,11 @@ func (r *skeleton) bend(c pose) {
 	wake := 1 - r.stretch
 	free := (1 - r.tuck) * (1 - r.strike) * (1 - r.sit) * wake
 	run := w.run * free * (1 - r.hold)
+	if c.behavior.Pet.feline() {
+		// Close up each pair at a brisk run, before the pointer reaches
+		// maximum speed. Keep the same phase as the walking cycle.
+		run = ease(w.run/.55) * free * (1 - r.hold)
+	}
 	pull := r.hold * free * (.16 + .84*w.run)
 	bank := w.bank * free
 	stop := w.brake * free
