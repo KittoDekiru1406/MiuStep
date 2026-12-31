@@ -26,9 +26,13 @@ cmd/miustep/panel_darwin.m
 cmd/miustep/platform_darwin.go
 cmd/miustep/platform_linux.go
 cmd/miustep/platform_windows.go
+cmd/miustep/pointer_events.go
+cmd/miustep/pointer_events_test.go
 cmd/miustep/preferences_darwin.m
 cmd/miustep/settings.go
 cmd/miustep/settings_test.go
+cmd/miustep/touchpad_windows.go
+cmd/miustep/touchpad_windows_test.go
 demo.sh
 docs/architecture.md
 docs/assets.md
@@ -43,6 +47,7 @@ internal/animation/animator_test.go
 internal/animation/bones.go
 internal/animation/bounds_test.go
 internal/animation/camera_test.go
+internal/animation/contact_test.go
 internal/animation/directions_test.go
 internal/animation/draw.go
 internal/animation/expression.go
@@ -102,6 +107,8 @@ packaging/verify.py
 packaging/windows.nsi
 packaging/windows.sh
 tests/file_drag.py
+tests/selection.py
 tests/studio-mac.cjs
 tests/test_source.py
 tests/x11.sh
+tests/x11_input.c

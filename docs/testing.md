@@ -1,4 +1,27 @@
-# MiuStep 0.12.2 · Tự đánh giá
+# MiuStep · Kết quả kiểm thử
+
+## 0.12.3 · Bản thử công khai
+
+Ngày 31/12/2026. [Ma trận kiểm thử](release.md) liệt kê phần cần kiểm trên thiết bị thật.
+
+- `TestDesktopContact` kiểm điểm chạm sau cú nhấn kéo dài một khung. Có 7 vị trí, 3 nút, 4 cỡ và 2 tần số mô phỏng 60/120 Hz. Ở 96 px và 60 Hz, bài thử tắt hiệu ứng rồi kiểm thêm độ đục của ảnh tại điểm chạm.
+- Windows 10 và 11 có bộ thử sự kiện đầu vào. Đã chạy phần mô phỏng trên Mac. Kiểm ba nút ở cả tọa độ âm, gốc và góc màn hình, chạm đúp rồi kéo và thả ở tỉ lệ 100%, 125%, 150%, 200%. Bài thử phát hiện tranh chấp dữ liệu chạy 10 lượt cho nhóm Touchpad. Có thêm [bài thử touchpad tự chọn](release.md#windows-touchpad-checks) chỉ chạy khi bật biến môi trường trên máy Windows. Phần dùng API Windows mới được biên dịch cho x86, x64 và ARM64. Chưa xác nhận touchpad vật lý. Đã mở bản riêng trên Mac Apple Silicon. Kiểm tra cả hai kiến trúc trong DMG cho thấy mức tối thiểu macOS 13. Chưa chạy trên Intel hoặc macOS 13.
+- Trên Mac, chạy cửa sổ thiết lập qua Chrome với hồ sơ tạm. Dùng Tab, Enter và Escape trong chế độ tối, tăng tương phản, giảm chuyển động và cửa sổ 360 × 420. Kiểm thêm giảm độ trong suốt, màu bắt buộc và chỉ báo tiêu điểm. Mô phỏng phản hồi bật trễ và trạng thái cũ để tránh ẩn con trỏ của máy đang dùng. Kiểm trực tiếp API với yêu cầu khôi phục lặp, khóa phiên sai và phím tắt không khả dụng. Chưa xác nhận bằng trình đọc màn hình.
+- Trên Xvfb, một lần nhấn và nhả trước lần lấy mẫu kế tiếp bị bỏ lỡ ở mã X11 cũ. Với XInput2, bộ thử nhận đủ các nút 1–7 và mẫu tiếp theo không lặp lại. Tái kiểm bằng `MIU_TEST_FILES=1 tests/x11.sh` theo [hướng dẫn đóng góp](../CONTRIBUTING.md).
+- Ubuntu 24.04 ARM64, Xvfb 1024 × 768, xcompmgr. Cài mới DEB, nâng cấp từ 0.12.2, gỡ và kiểm từ chối Wayland. Trên cùng máy ảo, chạy thêm tệp x64 trích từ DEB qua mô phỏng. Kiểm vị trí tâm dấu tròn và dấu chân, sự kiện đến cửa sổ bên dưới, chuyển tệp GTK, chọn nguyên văn bản và đổi kích thước hai ngăn. Kiểm tiến trình giữ yêu cầu ẩn đã thoát khi tạm dừng, treo, mất tiến trình chính hoặc mất compositor. Cần quan sát mũi tên trên màn hình thật.
+
+### Hiệu năng X11 ảo
+
+Giới hạn môi trường ở 0,85 lõi và 256 MiB, Go 1.22.2 ARM64 với một luồng thực thi Go. Dùng 120 lần di chuyển tổng hợp trên Xvfb. Đo từ khi gửi tọa độ đến lúc máy chủ X báo tâm cửa sổ dấu tròn trùng tọa độ đích. Chưa tính thời gian phần cứng và hiển thị vật lý.
+
+| Thời điểm gửi vị trí dấu | Trung vị | p95 | Lớn nhất |
+| --- | ---: | ---: | ---: |
+| Sau khi vẽ thú cưng | 8,88 ms | 21,86 ms | 41,15 ms |
+| Trước khi vẽ thú cưng | 9,18 ms | 19,09 ms | 36,35 ms |
+
+Mỗi thứ tự đo một lượt. Chưa đủ dữ liệu để khẳng định mức cải thiện trên máy thật. Khi giữ mũi tên gốc và đóng thiết lập, tiến trình ứng dụng dùng 10% một lõi và RSS đỉnh 11.408 KiB trong 10 giây đứng yên tính cả khởi động. Khi chạy theo vòng tròn trong 8 giây, ứng dụng vẽ 471 khung, dùng 21% một lõi, RSS đỉnh 11.436 KiB. p95 thời gian dựng là 8,07 ms và p95 khoảng cập nhật là 24,15 ms. Vẫn còn khung vượt ngân sách 16,67 ms ở 60 Hz.
+
+## 0.12.2 · Tự đánh giá
 
 Ngày 31/12/2026. Kết quả kiểm tra tại máy phát triển trước khi phát hành bản thử. Cần kiểm trên máy thật trước khi coi chế độ thay mũi tên đủ an toàn cho công việc hằng ngày.
 
@@ -13,7 +36,7 @@ Ngày 31/12/2026. Kết quả kiểm tra tại máy phát triển trước khi p
 
 ## Phạm vi phát hành
 
-[Ma trận và quy trình kiểm tra hiện hành](release.md) dùng cho bản thử 0.12.2. Các phần theo số phiên bản bên dưới ghi nhận kết quả tại thời điểm đo. Không dùng số liệu từ bản cũ làm cam kết hiệu năng của bản mới.
+[Ma trận và quy trình kiểm tra hiện hành](release.md) có mục riêng cho từng bản thử. Các phần theo số phiên bản bên dưới ghi nhận kết quả tại thời điểm đo. Không dùng số liệu từ bản cũ làm cam kết hiệu năng của bản mới.
 
 ## Kiểm tra bổ sung ở 0.12.2
 

@@ -4,6 +4,7 @@
 #include <X11/extensions/Xrender.h>
 #include <stdio.h>
 #include <X11/extensions/Xfixes.h>
+#include <X11/extensions/XInput2.h>
 #include <X11/keysym.h>
 static Window marker;
 static Atom compositor;
@@ -34,6 +35,42 @@ static Window root, panel;
 static XImage *image;
 static GC gc;
 static Colormap map;
+static int xi_opcode;
+
+// Listen only for button presses, never raw motion or keys. A complete
+// click or wheel notch can fall between consecutive XQueryPointer calls.
+static void observe_buttons(void) {
+    int opcode, evt, err, major = 2, minor = 1;
+    if (!XQueryExtension(display, "XInputExtension", &opcode, &evt, &err))
+        return;
+    unsigned char bits[XIMaskLen(XI_RawButtonPress)] = {0};
+    XISetMask(bits, XI_RawButtonPress);
+    XIEventMask mask = {XIAllMasterDevices, sizeof bits, bits};
+    XSync(display, False);
+    failed = 0;
+    XErrorHandler prev = XSetErrorHandler(xerr);
+    if (XIQueryVersion(display, &major, &minor) == Success && major >= 2 &&
+        XISelectEvents(display, root, &mask, 1) == Success) {
+        XSync(display, False);
+        if (!failed)
+            xi_opcode = opcode;
+    }
+    XSetErrorHandler(prev);
+}
+
+static void read_button(XGenericEventCookie *cookie, Sample *s) {
+    if (!xi_opcode || cookie->extension != xi_opcode || cookie->evtype != XI_RawButtonPress ||
+        !XGetEventData(display, cookie))
+        return;
+    switch (((XIRawEvent *)cookie->data)->detail) {
+    case 1: s->buttons |= 1; break;
+    case 2: s->buttons |= 4; break;
+    case 3: s->buttons |= 2; break;
+    case 4: case 6: s->wheel = 1; break;
+    case 5: case 7: s->wheel = -1; break;
+    }
+    XFreeEventData(display, cookie);
+}
 static int bind_key(int key) {
     XUngrabKey(display, AnyKey, AnyModifier, root);
     XSync(display, False);
@@ -100,6 +137,7 @@ static int pet_open(int n) {
                            CWColormap | CWBorderPixel | CWBackPixel | CWOverrideRedirect, &attr);
     XShapeCombineRectangles(display, marker, ShapeInput, 0, 0, NULL, 0, ShapeSet, Unsorted);
     XStoreName(display, marker, "MiuStep marker");
+    observe_buttons();
     XMapRaised(display, panel);
     return 1;
 }
@@ -156,28 +194,35 @@ static void pet_visible(int visible) {
     XFlush(display);
 }
 static int pet_poll(Sample *s) {
-    XEvent e;
-    while (XPending(display)) {
-        XNextEvent(display, &e);
-        if (e.type == KeyPress)
-            command = 1;
-    }
-    if (command) {
-        command = 0;
-        return 2;
-    }
     if (XGetSelectionOwner(display, compositor) == None)
         return -1;
     unsigned int mask;
     Window r, ch;
     int x, y;
-    if (!XQueryPointer(display, root, &r, &ch, &s->x, &s->y, &x, &y, &mask))
+    int on_screen = XQueryPointer(display, root, &r, &ch, &s->x, &s->y, &x, &y, &mask);
+    s->buttons = s->wheel = 0;
+    XEvent e;
+    // Drain only events already queued at the query boundary. Coalesce
+    // held and transient presses into the same per-frame button mask.
+    while (XEventsQueued(display, QueuedAlready)) {
+        XNextEvent(display, &e);
+        if (e.type == KeyPress)
+            command = 1;
+        else if (e.type == GenericEvent)
+            read_button(&e.xcookie, s);
+    }
+    if (command) {
+        command = 0;
+        return 2;
+    }
+    if (!on_screen)
         return 0;
     s->width = DisplayWidth(display, DefaultScreen(display));
     s->height = DisplayHeight(display, DefaultScreen(display));
-    s->buttons =
+    s->buttons |=
         ((mask & Button1Mask) ? 1 : 0) | ((mask & Button3Mask) ? 2 : 0) | ((mask & Button2Mask) ? 4 : 0);
-    s->wheel = (mask & Button4Mask) ? 1 : ((mask & Button5Mask) ? -1 : 0);
+    if (!xi_opcode)
+        s->wheel = (mask & Button4Mask) ? 1 : ((mask & Button5Mask) ? -1 : 0);
     return 1;
 }
 static void pet_draw(void *bytes, int x, int y) {

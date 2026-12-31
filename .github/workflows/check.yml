@@ -24,7 +24,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev libxrender-dev libxext-dev libxfixes-dev xvfb xcompmgr xdotool x11-utils nsis python3-gi gir1.2-gtk-3.0
+          sudo apt-get install -y libx11-dev libxrender-dev libxext-dev libxi-dev libxfixes-dev xvfb xcompmgr xdotool x11-utils nsis python3-gi gir1.2-gtk-3.0
       - name: Verify public source and documentation
         if: runner.os == 'Linux'
         run: |

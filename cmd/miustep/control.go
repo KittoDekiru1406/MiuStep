@@ -181,7 +181,11 @@ func handler(origin, token string) http.HandlerFunc {
 				return
 			}
 			guardFailure.set("")
-			replacing.Store(!replacing.Load())
+			replacing.Store(true)
+		case "/restore":
+			// Recovery must remain available after losing the shortcut, a
+			// failed heartbeat, or a restore in another settings window.
+			replacing.Store(false)
 		case "/mute":
 			audio.Silence()
 			if change(func(p *Settings) { p.Sound = false }) != nil {

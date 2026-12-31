@@ -1,7 +1,7 @@
 package main
 
 /*
-#cgo LDFLAGS: -lX11 -lXext -lXrender -lXfixes
+#cgo LDFLAGS: -lX11 -lXext -lXrender -lXfixes -lXi
 #include "overlay_x11.h"
 */
 import "C"
@@ -72,6 +72,10 @@ func run() {
 			C.mark(0, 0, 0)
 			continue
 		}
+		// Present and check the exact hotspot before spending time on fur,
+		// sound or a new image buffer. The guard still expires on a stall.
+		mode := markerMode(s)
+		guard.beat(C.mark(p.x, p.y, C.int(mode)) != 0)
 		if *size != s.Size {
 			*size = s.Size
 			C.pet_resize(C.int(s.Size))
@@ -83,7 +87,5 @@ func run() {
 		if data != nil {
 			C.pet_draw(unsafe.Pointer(&data[0]), C.int(e.x), C.int(e.y))
 		}
-		mode := markerMode(s)
-		guard.beat(C.mark(p.x, p.y, C.int(mode)) != 0)
 	}
 }

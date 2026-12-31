@@ -806,19 +806,19 @@ main.expanded #workspace {
   box-shadow: 0 0 0 2px white;
 }
 .paw:after {
+  /* Four pads, each with a light rim like the desktop marker. */
   content: "";
   position: absolute;
-  width: 7px;
-  height: 8px;
-  left: 1px;
-  top: -16px;
+  width: 5px;
+  height: 6px;
+  left: -9px;
+  top: -10px;
   background: #171719;
   border-radius: 50%;
   box-shadow:
-    -5px 0 #171719,
-    4px 0 #171719,
-    -13px 6px #171719,
-    12px 6px #171719;
+    7px -5px #171719, 14px -5px #171719, 21px 0 #171719,
+    0 0 0 1px white, 7px -5px 0 1px white,
+    14px -5px 0 1px white, 21px 0 0 1px white;
 }
 #library h3 {
   margin: 16px 0 7px;
@@ -1030,4 +1030,32 @@ main.expanded #workspace {
   color: #171719;
   border-radius: 20px;
   padding: 8px 14px;
+}
+
+/* Reachable from every settings pane during a replacement trial. */
+#restore {
+  padding: 8px 14px;
+  gap: 10px;
+  background: var(--accent);
+  color: #191919;
+  border-radius: 24px;
+  font-size: 14px;
+}
+#restore kbd {
+  color: inherit;
+  font-size: 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 1px 5px;
+  margin: 0;
+}
+@media (max-width: 800px) {
+  header:has(#restore:not([hidden])) { flex-wrap: wrap; gap: 10px; }
+  #restore:not([hidden]) + nav { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 375px) {
+  #restore { font-size: 12px; padding: 7px 9px; gap: 5px; }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight !important; outline-offset: 3px; }
 }

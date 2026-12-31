@@ -22,6 +22,9 @@
             </g></svg
           >MiuStep
         </button>
+        <button id="restore" hidden aria-keyshortcuts="Escape">
+          <span>Restore pointer</span><kbd>Esc</kbd>
+        </button>
         <nav aria-label="Navigation">
           <button id="browse" class="pill" aria-controls="drawer">Pets</button>
           <button id="states" class="pill" aria-controls="poses">All motions</button>
@@ -40,7 +43,7 @@
         <div id="intro">
           <h1 id="breed"></h1>
           <p id="guide"></p>
-          <button id="pause" role="switch" aria-checked="true">
+          <button id="pause" role="switch" aria-label="Show pet" aria-describedby="status hint" aria-checked="true">
             <span
               >Show pet<small id="status"
                 >Connecting…</small
@@ -58,7 +61,7 @@
         <article>
           <div id="stage">
             <button
-              id="figure" aria-describedby="dragHint"
+              id="figure" aria-describedby="rotateHelp"
               aria-label="Click to preview a paw tap. Click again to sit."
             >
               <i></i
@@ -70,6 +73,7 @@
               ></canvas
               ><b id="spot"></b>
             </button>
+            <span id="rotateHelp" hidden>Use the left and right arrows to rotate. Press Home to face forward.</span>
             <div id="viewTools">
               <span class="orbit-label">360°</span>
               <span id="dragHint">Drag to rotate</span>
@@ -136,7 +140,7 @@
                 max="59"
                 value="0"
               />
-              <output id="frame">01 / 60</output>
+              <output id="frame" aria-live="off">01 / 60</output>
               <select id="speed" aria-label="Playback speed">
                 <option value="1">1×</option>
                 <option value=".5">0.5×</option>
@@ -227,7 +231,7 @@
             <div class="group">
               <div class="line">
                 <span id="mode">System pointer</span
-                ><button id="replace">Try replacement</button>
+                ><button id="replace" aria-describedby="why">Try replacement</button>
               </div>
             </div>
             <h3>Click marker</h3>
@@ -236,7 +240,7 @@
               ><button data-mark="dot"><i></i>Dot</button
               ><button data-mark="ring"><i class="ring"></i>Ring</button>
             </div>
-            <p id="why"></p>
+            <p id="why" role="status"></p>
           </section>
           <section id="behavior" hidden>
             <h3>Move</h3>
@@ -321,7 +325,7 @@
             </div>
             <h3>Updates</h3>
             <details id="upgrade">
-              <summary>MiuStep 0.12.2 · Preview</summary>
+              <summary>MiuStep 0.12.3 · Preview</summary>
               <p id="installHelp"></p>
               <p>Keep your settings by installing over the previous version. This preview does not check online for updates.</p>
             </details>

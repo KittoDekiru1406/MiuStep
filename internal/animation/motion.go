@@ -29,7 +29,7 @@ type pose struct {
 	position                                                                  string
 	impact, lastPress                                                         float64
 	paired, canPair                                                           bool
-	pressX, pressY                                                            float64
+	pressX, pressY, hitX, hitY                                                float64
 	offset, shiver, reverse, vertical, horizontal                             float64
 	t, x, y, mx, my, last, phase, gait, blink, tap, spin, dizzy, turnAt, wake float64
 	dir, turns, button, paw, roll                                             int
@@ -41,6 +41,13 @@ type pose struct {
 const tapDuration = .31
 
 type footfall struct{ lift, press float64 }
+
+func (c pose) reach() float64 {
+	if c.drag || c.spin > 0 || c.dizzy > 0 {
+		return 0
+	}
+	return ease((tapDuration-c.tap)/contactTime) * ease(c.tap/.166) * (1 - c.hold)
+}
 
 func (c pose) stamp() footfall {
 	t := tapDuration - c.tap
@@ -203,7 +210,13 @@ func (c *pose) step(m Input, dt float64, size float64) {
 		offset = mix(math.Sin(c.body), side, ease((c.t-c.lastMove-.28)/.4))
 	}
 	c.offset += (offset - c.offset) * (-math.Expm1(-dt * 16))
-	tx := m.x - .43*size*c.offset
+	// Settle within foreleg reach. While travelling, leave the normal
+	// trailing distance and ease into the same stance on mouse-down.
+	gapX := .43
+	if c.behavior.Pet != Storm && !c.behavior.Still && !c.behavior.NoTap {
+		gapX -= .155 * c.settle
+	}
+	tx := m.x - gapX*size*c.offset
 	ty := m.y - size*.33
 	// Hysteresis prevents flutter when hovering over the upper margin.
 	if !c.above && ty > m.top+.5*size {
@@ -229,7 +242,25 @@ func (c *pose) step(m Input, dt float64, size float64) {
 	}
 	c.x += (tx - c.x) * k
 	c.y += (ty - c.y) * k
+	// A short tap can finish before contact. Use the original press point,
+	// independent of the live pointer and never move the actual input.
+	if c.tap > 0 && !c.drag && c.behavior.Pet != Storm {
+		weight := c.reach()
+		dx := max(-.275*size, min(.275*size, c.pressX-c.x))
+		dy := max(-.145*size, min(.33*size, c.pressY-c.y))
+		if dy < 0 && math.Abs(dx) < .275*size {
+			// Keep room beside the muzzle for an upward swat.
+			dx = math.Copysign(.275*size, c.offset)
+		}
+		// Avoid chasing a stale click across the display.
+		if math.Hypot(c.pressX-m.x, c.pressY-m.y) < size*.5 {
+			c.x = mix(c.x, c.pressX-dx, weight)
+			c.y = mix(c.y, c.pressY-dy, weight)
+		}
+	}
 	c.move(dx/m.scale, dy/m.scale, dt)
+	c.hitX = 128 * (c.pressX - c.x) / size
+	c.hitY = 128 * (c.pressY - c.y) / size
 	c.aimX = 128 * (m.x - c.x) / size
 	c.aimY = 128 * (m.y - c.y) / size
 	c.look += (max(-1, min(1, c.aimY/42)) - c.look) * (1 - math.Exp(-dt*9))

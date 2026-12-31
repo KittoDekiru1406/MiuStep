@@ -65,10 +65,17 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 					if c.impact > 0 {
 						contact := foot.add(a.forward.mul(1.65))
 						contact.y = r.ground + 14.1
-						hits.add(s.cameraPoint(contact))
+						point := s.cameraPoint(contact)
+						if c.started {
+							point = vec{c.hitX / modelScale, c.hitY / modelScale, 0}
+						}
+						hits.add(point)
 					}
 					press = r.strike
 					foot.y = mix(foot.y-6*c.stamp().lift, r.ground+10.5, press)
+					if c.started {
+						foot = s.strikePaw(c, side, foot, a.forward)
+					}
 				}
 				x, y := c.aimX, c.aimY
 				if !c.started && x == 0 && y == 0 {
@@ -93,6 +100,11 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 			}
 			knee := along(anchor, foot, .51).add(a.forward.mul(fold * (3.6 + stride*lift*3) * (1 - r.tuck)))
 			knee.y += stride*lift - 2*r.run*lift
+			if front && c.started && c.hits(side) && c.hitY < 0 && c.reach() > 0 {
+				// Arc around the cheek instead of intersecting the skull.
+				outside := s.cam.at(math.Copysign(35, c.hitX), 8, 21)
+				knee = along(knee, outside, c.reach())
+			}
 			if r.joints != nil {
 				col := leftColor
 				if side > 0 {
@@ -124,6 +136,27 @@ func (s *scene) legs(r skeleton, c pose, f coat) contacts {
 		}
 	}
 	return hits
+}
+
+// Invert the orthographic projection instead of treating a screen point
+// as a world-space ankle. Aim the pad, leaving room for the toe and rim.
+func (s *scene) strikePaw(c pose, side float64, foot, forward vec) vec {
+	reach := c.reach()
+	if reach <= 0 {
+		return foot
+	}
+	x, y := c.hitX/modelScale, c.hitY/modelScale
+	if c.paw >= 3 {
+		x += side * 4.3
+	}
+	depth := s.cameraPoint(foot).z
+	// At the upper screen edge, the raised paw passes in front of the face.
+	if y < 0 {
+		depth = max(depth, 26)
+	}
+	y -= math.Copysign(3.2, y)
+	target := s.cam.at(max(-51., min(51., x)), max(-50., min(50., y)), depth).sub(forward.mul(1.65))
+	return along(foot, target, reach)
 }
 
 // Pivot through the planted pose when a drag reverses. The pointer is a

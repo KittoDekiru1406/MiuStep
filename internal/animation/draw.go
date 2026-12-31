@@ -2,6 +2,8 @@ package animation
 
 import "math"
 
+const modelScale = .96
+
 func mix(a, b, t float64) float64 { return a + (b-a)*t }
 
 func render(buf []byte, n int, c pose, palette int) {
@@ -85,7 +87,7 @@ func (mem *scratch) render(buf []byte, n int, c pose, palette int, joints *boneM
 		camera = tip.camera(camera)
 		camera.origin = camera.down.mul(-3 * flop)
 	}
-	scale := r * .96
+	scale := r * modelScale
 	world := scene{mem.skin[:pixels], n * aa, aa, scale * float64(aa), camera}
 	if pet == Storm {
 		world.storm(p, c, palette, joints, scale, g, sit, down, tuck)
@@ -129,6 +131,15 @@ func (mem *scratch) render(buf []byte, n int, c pose, palette int, joints *boneM
 		rig.head.origin.y += 6 * flop
 		rig.arch += 3 * flop
 		rig.ground -= 4 * flop
+	}
+	if c.started && c.reach() > 0 {
+		// Lead with the chest, with less motion at the hips. The paw
+		// solves the remaining distance in the same camera as the body.
+		lean := world.cam.right.mul(max(-12., min(12., c.hitX*.34)) * c.reach())
+		rig.shoulder = rig.shoulder.add(lean)
+		// Keep the raised paw beside the face at the top of a display.
+		rig.head.origin = rig.head.origin.add(lean.mul(.72 * ease((c.hitY+12)/24)))
+		rig.hip = rig.hip.add(lean.mul(.22))
 	}
 	world.torso(rig, f, pet)
 	feet := world.legs(rig, c, f)

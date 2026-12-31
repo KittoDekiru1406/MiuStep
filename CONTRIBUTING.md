@@ -9,8 +9,8 @@ Use Go 1.22 or later. The runtime uses the Go standard library and native deskto
 | Target | Development dependencies |
 | --- | --- |
 | macOS | Xcode Command Line Tools. Both architectures are built by `./build-mac.sh`. |
-| Ubuntu X11 | gcc, libc6-dev, libx11-dev, libxext-dev, libxrender-dev, libxfixes-dev, dpkg-dev. Use a compositor, xdg-utils and alsa-utils for runtime tests. |
-| Windows | Go for 64-bit targets. Packaging needs NSIS and a POSIX shell. |
+| Ubuntu X11 | gcc, libc6-dev, libx11-dev, libxext-dev, libxrender-dev, libxi-dev, libxfixes-dev, dpkg-dev. Use a compositor, xdg-utils and alsa-utils for runtime tests. |
+| Windows | Go with Windows x86, x64 and ARM64 targets. Packaging needs NSIS and a POSIX shell. |
 | Optional | FFmpeg and ffprobe for demos. Python 3.9+ for the source archive. |
 
 ### First checkout
@@ -18,7 +18,7 @@ Use Go 1.22 or later. The runtime uses the Go standard library and native deskto
 Fork the public repository and clone your fork, or unpack the reviewed source ZIP for local experiments. Open the directory containing `go.mod`. Create a topic branch for a pull request. On Windows use the [PowerShell instructions](docs/install.md#windows). On Ubuntu, install the native headers before running Go commands.
 
 ```sh
-sudo apt install build-essential libx11-dev libxext-dev libxrender-dev libxfixes-dev dpkg-dev xdg-utils alsa-utils
+sudo apt install build-essential libx11-dev libxext-dev libxrender-dev libxi-dev libxfixes-dev dpkg-dev xdg-utils alsa-utils
 ```
 
 Run from a local user account. Quit other copies of MiuStep before testing. A second launch can reopen an existing instance. Avoid enabling login startup from a temporary build.
@@ -59,7 +59,7 @@ npm install --prefix dist/ui-test --ignore-scripts --no-audit --no-fund playwrig
 NODE_PATH="$PWD/dist/ui-test/node_modules" node tests/studio-mac.cjs
 ```
 
-**Linux integration** requires Xvfb, xcompmgr, xdotool and x11-utils. The optional GTK file transfer also needs python3-gi and gir1.2-gtk-3.0. The fixture uses only a temporary file in a private virtual display.
+**Linux integration** requires Xvfb, xcompmgr, xdotool and x11-utils. The optional GTK file transfer, text selection and pane resize checks also need python3-gi and gir1.2-gtk-3.0. All generated input and recovery checks run on a private virtual display.
 
 ```sh
 make build
@@ -77,7 +77,7 @@ Use a clean extraction for distribution. Build one package at a time. `dist/` is
 | Apple Silicon package | `MIUSTEP_ARCH=arm64 ./packaging/mac.sh` | `MiuStep-mac-arm64.dmg` |
 | Intel Mac package | `MIUSTEP_ARCH=amd64 ./packaging/mac.sh` | `MiuStep-mac-amd64.dmg` |
 | Ubuntu with dpkg-dev | `./packaging/linux.sh` | `MiuStep-linux-<arch>.deb` |
-| POSIX shell with NSIS | `./packaging/windows.sh` | `MiuStep-windows-<arch>-setup.exe` for x64 and ARM64 |
+| POSIX shell with NSIS | `./packaging/windows.sh` | `MiuStep-windows-<arch>-setup.exe` for x64, ARM64 and x86 (386) |
 | Python 3.9+ | `python3 packaging/source.py` | `MiuStep-source.zip` |
 
 Cross-building Linux requires a target C compiler and matching X11 libraries. For example, on an ARM64 host with the amd64 sysroot installed run `CROSS_CC=x86_64-linux-gnu-gcc ./packaging/linux.sh amd64`. A compiler pass alone cannot verify desktop behavior.

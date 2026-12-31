@@ -38,12 +38,12 @@ func (s *scene) face(r skeleton, pet Species, f coat, t float64) {
 			s.ball(a, 0, -13, 0, 6.8, 17, 4.9, ear, 3)
 			s.ball(a, 0, -14, 3.45, 3.6, 13.6, 2, paint{0xffd8c3, f.ear}, 0)
 		} else {
-			height := 19.
+			height, base, tip := 15.2, 8.35, 1.48
 			if pet == Shorthair {
-				height = 21
+				height = 16.35
 			}
 			if dog {
-				height = 13
+				height, base, tip = 13, 10, 1.85
 			}
 			r.joints.chain(earColor, h.origin, a.origin, a.at(0, -height, 0))
 			// Calico patches already extend into the ear. A cream material
@@ -52,8 +52,8 @@ func (s *scene) face(r skeleton, pet Species, f coat, t float64) {
 			if pet == Bobtail {
 				seam = 0
 			}
-			s.sweep(a.origin, a.at(0, -height, 0), 10, 1.85, ear, seam)
-			s.sweep(a.at(0, 0, 7.35), a.at(0, -height*.78, 3.5), 5.9, .7, paint{f.ear, pigment(ear, 200)}, .65)
+			s.sweep(a.origin, a.at(0, -height, 0), base, tip, ear, seam)
+			s.sweep(a.at(0, 0, .735*base), a.at(0, -height*.78, .35*base), .59*base, .07*base, paint{f.ear, pigment(ear, 200)}, .65)
 		}
 	}
 	if dog {

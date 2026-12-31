@@ -66,6 +66,106 @@ const { spawn } = require("child_process"),
       await page.locator('[data-pet="' + name + '"]').click();
       await wait();
     };
+    // Never hide the developer's system pointer. Route both actions and
+    // the state refresh in this fixture. Real recovery is tested in Xvfb.
+    async function checkRecovery() {
+      const initial = await page.evaluate(() => state);
+      const trial = { ...initial, key: true, replace: false, paused: false };
+      const actions = [];
+      let releaseEnable;
+      const hold = new Promise((resolve) => { releaseEnable = resolve; });
+      const fixture = async (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path !== "/state") actions.push(path);
+        if (path === "/replace") {
+          trial.replace = true;
+          await hold;
+        }
+        if (path === "/restore") trial.replace = false;
+        await route.fulfill({ json: trial });
+      };
+      const paths = /\/(state|restore|replace)$/;
+      await page.route(paths, fixture);
+      try {
+        await page.emulateMedia({colorScheme:"dark", reducedMotion:"reduce", contrast:"more"});
+        await page.reload();
+        await wait();
+        await page.waitForFunction(() => state?.key && !playing);
+        await el("home").focus();
+        const press = (key) => page.keyboard.press(key);
+        const focused = async (id) => assert(await el(id).evaluate((e) =>
+          e === document.activeElement && e.matches(":focus-visible")), id);
+        for (let i = 0; i < 3; ++i) await press("Tab");
+        await focused("settings");
+        await press("Enter");
+        await focused("close");
+        for (let i = 0; i < 6; ++i) await press("Tab");
+        await focused("replace");
+        const enabling = page.waitForRequest("**/replace");
+        await press("Enter");
+        await enabling;
+        await press("Escape");
+        releaseEnable();
+        await wait();
+        assert.deepStrictEqual(actions, ["/replace", "/restore"]);
+        assert(await el("restore").isHidden());
+        assert(await el("drawer").isVisible());
+        await press("Escape");
+        await focused("settings");
+        await press("Enter");
+        await open("replace");
+        assert(await el("restore").isVisible());
+        await shot("recovery-dark");
+        await page.setViewportSize({ width: 360, height: 420 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await shot("recovery-narrow");
+        const media = await page.context().newCDPSession(page);
+        try {
+          await media.send("Emulation.setEmulatedMedia", {features:[
+            {name:"prefers-reduced-transparency", value:"reduce"},
+            {name:"prefers-color-scheme", value:"dark"}
+          ]});
+          assert(await page.evaluate(() =>
+            matchMedia("(prefers-reduced-transparency: reduce)").matches &&
+            getComputedStyle($("drawer")).backdropFilter === "none" &&
+            getComputedStyle($("drawer")).backgroundColor.startsWith("rgb(")));
+        } finally {
+          await media.send("Emulation.setEmulatedMedia", {features:[]});
+          await media.detach();
+        }
+        await page.emulateMedia({forcedColors:"active", reducedMotion:"reduce"});
+        await el("restore").focus();
+        await press("Enter");
+        await wait();
+        await focused("settings");
+        assert(await el("restore").isHidden());
+        // Another window restored before the local label refreshed.
+        await open("replace");
+        trial.replace = false;
+        await open("replace");
+        assert.deepStrictEqual(actions.slice(-2), ["/replace", "/restore"]);
+        assert(!trial.replace);
+        await open("replace");
+        await open("states");
+        await press("Escape");
+        await wait();
+        assert(await el("restore").isHidden());
+        assert(await el("player").isVisible());
+        assert.equal(await el("frame").getAttribute("aria-live"), "off");
+        await press("Escape");
+        assert(await el("player").isHidden());
+        await page.emulateMedia({forcedColors:"none", colorScheme:"light",
+          reducedMotion:"no-preference", contrast:"no-preference"});
+        await page.setViewportSize({ width: 994, height: 698 });
+      } finally {
+        releaseEnable();
+        await page.unroute(paths, fixture);
+      }
+      await page.reload();
+      await wait();
+      console.log("Recovery controls and keyboard navigation OK (simulated replacement)");
+    }
+    await checkRecovery();
     assert.equal(await page.evaluate(() => canvas.width),960);
     await open("larger");
     assert.equal(await el("Size").inputValue(), "104");

@@ -4,19 +4,23 @@
 
 A little desktop companion that walks, runs, rolls and naps beside your pointer. Pick a Japanese Bobtail, Domestic Shorthair, Golden Retriever, Shiba Inu, rabbit or Storm. One character follows you at a time. MiuStep remembers each one's colors.
 
-**0.12.2 · Developer preview** · Free and [MIT licensed](LICENSE). No account, tracking service or subscription. The system pointer stays visible by default. Sound and launch at login are opt-in.
+**0.12.3 · Pre-release** · Free and [MIT licensed](LICENSE). No account, tracking service or subscription. The system pointer stays visible by default. Sound and launch at login are opt-in.
 
-## Download 0.12.2 · Pre-release
+This release adds Windows touchpad reactions, smaller cat ears, fuller bodies and paw contact at the click point. Mac builds target macOS 13 and newer. X11 now picks up short button presses and horizontal scrolling through XInput2. See the [test matrix](docs/release.md) for verification status.
+
+## Download 0.12.3 · Pre-release
+
+The Universal DMG targets macOS 13 and later. Windows touchpad reactions depend on the mouse events delivered by Windows and still need testing on physical devices.
 
 | macOS | Windows 10/11 | Ubuntu / Debian · X11 |
 | :---: | :---: | :---: |
-| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-arm64-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-arm64.deb)** |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-linux-arm64.deb)** |
 
-Mac users can use the same DMG on Apple Silicon and Intel. For Windows or Linux, choose **x64** for Intel or AMD, **ARM64** for Arm. Quit any running copy first. On Mac, drag MiuStep to Applications. On Windows, run Setup. On Ubuntu, open the DEB in the software installer.
+Mac users can use the same DMG on Apple Silicon and Intel. For Windows or Linux, choose **x64** for Intel or AMD, **ARM64** for Arm. Use **x86** only for 32-bit Windows 10. Quit any running copy first. On Mac, drag MiuStep to Applications. On Windows, run Setup. On Ubuntu, open the DEB in the software installer.
 
 **Before installing** — macOS builds are signed ad hoc and lack notarization. Windows installers are unsigned. Leave system protections enabled. We tested the app on Apple Silicon and virtual Ubuntu ARM64 X11. Windows, Intel Mac and Linux x64 still need desktop testing. Wayland is unsupported.
 
-[Release notes](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) · [SHA-256 checksums](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/SHA256SUMS) · [Install, update or remove](docs/install.md)
+[Release notes](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) · [SHA-256 checksums](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/SHA256SUMS) · [Install, update or remove](docs/install.md)
 
 ![MiuStep home screen with a calico Japanese Bobtail, size slider, rotation controls and six actions](docs/home.png)
 
@@ -27,8 +31,8 @@ Build from the source tree with Go 1.22+ and the [platform prerequisites](CONTRI
 | Desktop | What has been tested | How to start |
 | --- | --- | --- |
 | macOS | Apple Silicon locally. Intel cross-built only. Ad hoc signature, no notarization. | Run `./build-mac.sh`, then open `dist/MiuStep.app`. |
-| Windows 10/11 | x64 and ARM64 cross-builds only. System cursor stays visible. | In PowerShell, run `go run -p 2 ./cmd/miustep`. |
-| Linux | Ubuntu ARM64 on virtual X11. amd64 cross-built only. Wayland is unsupported. | From a composited X11 session, run `go run -p 2 ./cmd/miustep`. |
+| Windows 10/11 | Cross-built x64, ARM64 and Windows 10 x86. System cursor stays visible. | In PowerShell, run `go run -p 2 ./cmd/miustep`. |
+| Linux | Virtual Ubuntu X11 on ARM64, plus an emulated x64 executable. Wayland is unsupported. | From a composited X11 session, run `go run -p 2 ./cmd/miustep`. |
 
 **First run.** Quit any previous copy. To try the pet for ten seconds without opening settings, run `go run -p 2 ./cmd/miustep -duration 10s`. For regular use, install to a permanent location before enabling **Open at login**. The interface starts in English. Switch languages in **Settings → General → Language**.
 
@@ -39,7 +43,7 @@ Build from the source tree with Go 1.22+ and the [platform prerequisites](CONTRI
 ## Try the controls
 
 - **Change the desktop pet.** Use the Pet size slider or − and + on the main screen. The preview switches to actual size while resizing. Choose Enlarge to return to the showcase. The corner expand button opens a large inspection view without changing the desktop pet.
-- **Look around.** Drag the preview horizontally, or focus it and use the left and right arrows. Home or Reset view returns to the original camera. Drag directly on the yellow platform for a full 360° view. Release to keep the chosen angle. Escape closes the enlarged view.
+- **Look around.** Drag the preview horizontally, or focus it and use the left and right arrows. Home or Reset view returns to the original camera. Drag directly on the yellow platform for a full 360° view. Release to keep the chosen angle. Escape closes the enlarged view. During a cursor replacement trial, the first Escape in settings restores the system pointer.
 - **Move slowly, sprint and stop.** Watch the shoulders, spine and paws respond to speed. Dragging uses the same grip for files, text and windows. The pet reacts to release even if the destination rejects the drop.
 - **Click, scroll or shake.** Left and right clicks trigger different paws. The middle button uses both. Choose **Pets → Heroes → Storm** for an axe, a hammer and lightning. Turn off impact effects to hide the lightning. Scrolling starts a roll. A strong shake triggers a spin and fall.
 - **Inspect a motion.** In **All motions**, choose **Scroll**, turn on **Show bones** and try the eight directions. Pause or step to inspect a higher-resolution frame. The eight arrows also change the camera during **Move & drag**. Use the two outer arrows to step one frame.

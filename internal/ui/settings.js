@@ -20,6 +20,7 @@ for (const b of all("[data-mark]"))
     }
   };
 const main = document.querySelector("main");
+let arming = false;
 let view = "",
   opener;
 function show(next, source) {
@@ -35,6 +36,9 @@ function show(next, source) {
   $("viewTools").hidden = $("quickSize").hidden = studio;
   setZoom(false);
   $("player").hidden = !studio;
+  $("rotateHelp").textContent = studio
+    ? tr("Use the left and right arrows to step through frames.")
+    : tr("Use the left and right arrows to rotate. Press Home to face forward.");
   for (const id of extraViews) $(id).hidden = !studio;
   main.classList.toggle("open", drawer);
   main.classList.toggle("expanded", studio);
@@ -77,7 +81,14 @@ $("states").onclick = () =>
 for (const b of all("[data-view]")) b.onclick = () => show(b.dataset.view);
 for (const id of ["home", "close", "return"]) $(id).onclick = () => show("");
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
+  if (e.key !== "Escape" || e.repeat || ended) return;
+  // Restoring the real pointer takes priority over leaving a preview.
+  // Also handle Escape while an enable request is still in flight.
+  if (arming || state?.replace) {
+    e.preventDefault();
+    send("restore");
+    return;
+  }
   if (zoomed) setZoom(false);
   else if (!$("front").hidden) resetView();
   else if (view) show("");
@@ -242,10 +253,13 @@ function paint() {
   $("hint").textContent = state.key ? mod + s.Shortcut : tr("Change shortcut");
   for (const o of $("Shortcut").options)
     if (o.textContent !== mod + o.value) o.textContent = mod + o.value;
+  const moveFocus = document.activeElement === $("restore") && !state.replace;
+  $("restore").hidden = !state.replace;
+  if (moveFocus) $("settings").focus({ preventScroll: true });
   $("mode").textContent = state.replace ? tr("Replacement active") : tr("System pointer");
-  $("replace").disabled = !state.key || state.paused || state.os === "windows";
+  $("replace").disabled = !state.replace && (!state.key || state.paused || state.os === "windows");
   $("replace").textContent = state.replace ? tr("Restore pointer") : tr("Try replacement");
-  $("why").textContent =
+  const why =
     state.os === "windows"
       ? tr("Windows keeps the system pointer visible until crash recovery is verified.")
       : state.error ||
@@ -257,11 +271,13 @@ function paint() {
               mod +
               s.Shortcut +
               tr(" to restore your pointer."));
+  if ($("why").textContent !== why) $("why").textContent = why;
   soundLabels(s.Pet);
   $("MotionSound").disabled = !s.Sound || s.QuietMotion;
-  if (!sampling) $("audio").textContent = !s.Volume ? tr("App volume is zero. Raise it to hear a sample.") : state.audio
+  const audioHint = !s.Volume ? tr("App volume is zero. Raise it to hear a sample.") : state.audio
     ? tr("Could not play sound. Check your output device.")
     : tr("Previews use the app volume even when interaction sounds are off.");
+  if (!sampling && $("audio").textContent !== audioHint) $("audio").textContent = audioHint;
   for (const id of ["NoTap", "NoRoll", "NoShake"])
     $(id).disabled = s.QuietMotion;
   $("NoImpact").disabled = s.QuietMotion || s.NoTap;
@@ -272,6 +288,7 @@ function paint() {
 }
 let hideNotice;
 function send(path, body) {
+  if (path === "replace") arming = true;
   pending++;
   queue = queue.then(async () => {
     if (ended) return;
@@ -290,7 +307,13 @@ function send(path, body) {
         document.querySelector("main").textContent = tr("MiuStep has quit.");
         return;
       }
-      if (pending > 1 || dirty) return;
+      if (pending > 1 || dirty) {
+        if (state && (path === "replace" || path === "restore")) {
+          state.replace = result.replace;
+          paint();
+        }
+        return;
+      }
       const wasQuiet = state?.prefs.QuietMotion;
       if (result.prefs.Language !== document.documentElement.lang) {
         location.reload();
@@ -312,6 +335,7 @@ function send(path, body) {
       $("message").textContent =
         tr("Could not update settings. Reopen MiuStep settings.");
     } finally {
+      if (path === "replace") arming = false;
       pending--;
     }
   });
@@ -361,6 +385,7 @@ for (const id of [
   "pause",
   "quit",
   "replace",
+  "restore",
   "mute",
   "reset",
 ]) {
@@ -372,7 +397,8 @@ for (const id of [
     )
       return;
     if (["mute", "quit", "reset"].includes(id)) stopSample();
-    send(id);
+    if (id === "replace" && (arming || state.replace)) send("restore");
+    else send(id);
   };
 }
 

@@ -2,6 +2,13 @@
 set -eu
 cd "$(dirname "$0")"
 export GOMAXPROCS=${GOMAXPROCS:-2}
+# cgo otherwise inherits the build host SDK as the deployment target.
+# Go 1.27 supports Ventura and later. Keep both slices and Launch Services in sync.
+export MACOSX_DEPLOYMENT_TARGET=13.0
+# Make the target part of Go's cgo cache key, including runtime/cgo.
+minflag="-mmacosx-version-min=$MACOSX_DEPLOYMENT_TARGET"
+export CGO_CFLAGS="${CGO_CFLAGS:--O2 -g} $minflag"
+export CGO_LDFLAGS="${CGO_LDFLAGS:--O2 -g} $minflag"
 output=dist
 target=${MIUSTEP_ARCH:-universal}
 case "$target" in
@@ -29,7 +36,16 @@ if [ "$target" = universal ]; then
 else
  install -m 755 "$work/miustep-mac-$target" "$APP/MacOS/MiuStep"
 fi
-cat > "$APP/Info.plist" <<'PLIST'
+for arch do
+ slice="$arch"
+ if [ "$arch" = amd64 ]; then slice=x86_64; fi
+ minimum=$(otool -arch "$slice" -l "$APP/MacOS/MiuStep" | awk '$1=="minos"{print $2}')
+ case "$minimum" in
+   "$MACOSX_DEPLOYMENT_TARGET"|"$MACOSX_DEPLOYMENT_TARGET.0") ;;
+   *) echo "Unexpected minimum macOS version for $arch ($minimum)" >&2; exit 1 ;;
+ esac
+done
+cat > "$APP/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -38,8 +54,9 @@ cat > "$APP/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>MiuStep</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>MiuStep</string>
-<key>CFBundleShortVersionString</key><string>0.12.2</string>
-<key>CFBundleVersion</key><string>14</string>
+<key>CFBundleShortVersionString</key><string>0.12.3</string>
+<key>CFBundleVersion</key><string>15</string>
+<key>LSMinimumSystemVersion</key><string>${MACOSX_DEPLOYMENT_TARGET}</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

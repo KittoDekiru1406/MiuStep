@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Development setup](../CONTRIBUTING.md) · [Verification status](release.md)
 
-Download [MiuStep 0.12.2](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) and choose the DMG, EXE or DEB for your desktop under **Assets**. The source code archives are for developers. Start with the normal cursor visible. No account or network connection is required to run it.
+Download [MiuStep 0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) and choose the DMG, EXE or DEB for your desktop under **Assets**. The source code archives are for developers. Start with the normal cursor visible. No account or network connection is required to run it.
 
 ## Check a package
 
@@ -16,6 +16,8 @@ Choose a file for your CPU. `amd64` means Intel or AMD x64. `arm64` means Apple 
 
 ## macOS
 
+Check **About This Mac** before downloading. The 0.12.3 Universal DMG targets macOS 13 and newer on Apple Silicon and Intel. Hardware verification is still pending on older releases.
+
 1. Open the DMG. Drag **MiuStep** to **Applications**, eject the image and open the copy in Applications. For a source build, drag `dist/MiuStep.app` to Applications.
 2. Use **Miu → Settings** in the menu bar to reopen the window. The app has no permanent Dock icon.
 3. The preview DMG and local builds use ad hoc signatures. They lack Developer ID signing and notarization. If blocked, stop and build the reviewed source with Xcode Command Line Tools and Go. Leave system protections enabled.
@@ -23,6 +25,10 @@ Choose a file for your CPU. `amd64` means Intel or AMD x64. `arm64` means Apple 
 To remove, turn off **Settings → General → Open at login**, select **Quit MiuStep**, then move the app to Trash. The DMG can be removed separately.
 
 ## Windows
+
+Check **Settings → System → About → System type**. Choose amd64 for an x64 processor with 64-bit Windows or arm64 for Windows on Arm. Choose the 386 installer only for 32-bit Windows 10. Windows 11 targets x64 and ARM64.
+
+If the pet follows a finger but does not react to taps or scrolling, check that Windows itself receives taps and two-finger scrolling. Verify the pet’s click and scroll reactions are on and reduced motion is off. The [device checklist](release.md#windows-touchpad-checks) covers 0.12.3.
 
 The installers are unsigned test builds for the current account. Native Windows verification is pending. Leave security controls enabled. If you prefer to build, run these commands in PowerShell from the source root with Go installed.
 
@@ -58,6 +64,7 @@ Opening MiuStep again brings settings back in the browser. To remove, turn off *
 ## Cursor recovery
 
 - Try **Control + Option + M** on macOS or **Ctrl + Alt + M** on Windows and X11. If there is a conflict, change M to J in **General** and test again. Keep the native pointer if the shortcut fails.
+- In the 0.12.3 preview on Mac and X11, press **Esc** while settings has focus or choose **Restore pointer** in the header. This leaves the pet visible. In other apps, use the global shortcut above.
 - If the marker lags, duplicates or disappears, use the shortcut, **Restore pointer** in Cursor settings, or **Quit MiuStep**. If unresponsive, end MiuStep from the OS process manager.
 - The watchdog in experimental mode requests recovery on loss of the app heartbeat. Recovery after crashes, sleep and display changes still needs physical testing. Windows keeps the native pointer.
 

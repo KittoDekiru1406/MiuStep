@@ -1,6 +1,18 @@
 # Changelog
 
-[Download the 0.12.2 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) for macOS, Windows or Linux X11. Earlier previews were local builds.
+[Download the 0.12.3 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) for macOS, Windows or Linux X11. Versions before 0.12.2 were local builds.
+
+## 0.12.3
+
+Public pre-release. Windows touchpad behavior still needs testing on physical devices.
+
+- Restore the native pointer from any settings pane with Escape or the header button on Mac and X11. Repeated restore requests keep the pointer visible.
+- Place the reaching paw and impact at the press location, including quick taps. Round the chest and belly and reduce ear height on both cats.
+- Listen for short taps and vertical or horizontal scroll events delivered as mouse messages on Windows. Keep raw input and physical button state as fallbacks.
+- Catch short button presses and both scroll axes on X11 with XInput2. Keep polling for held buttons and older servers.
+- Use the Windows press location when a finger moves before the next frame. Keep following the live pointer during drags.
+- Add a Windows 10 x86 build, correct the native tray structure size, restore the icon after Explorer restarts and use system scaling on early Windows 10 builds.
+- Set and verify the macOS 13 deployment target on Apple Silicon and Intel. The previous DMG inherited macOS 26.5 from the build environment.
 
 ## 0.12.2
 

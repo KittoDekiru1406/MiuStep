@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -62,6 +63,31 @@ func TestSettingsAPI(t *testing.T) {
 	}
 	if request("/replace", origin, "valid", s) != 409 {
 		t.Fatal("unsafe replacement")
+	}
+	// A stale settings window must never re-arm after the guard restored
+	// the pointer, even when a shortcut failed or two requests arrive.
+	replacing.Store(true)
+	if request("/restore", origin, "wrong", s) != 403 || !replacing.Load() {
+		t.Fatal("unauthorized restore")
+	}
+	for i := 0; i < 2; i++ {
+		if request("/restore", origin, "valid", s) != 200 || replacing.Load() || paused.Load() {
+			t.Fatal("restore must be unconditional and idempotent")
+		}
+	}
+	hotkeyOK.Store(true)
+	if runtime.GOOS != "windows" {
+		for i := 0; i < 2; i++ {
+			if request("/replace", origin, "valid", s) != 200 || !replacing.Load() {
+				t.Fatal("enable requests must not toggle")
+			}
+		}
+		replacing.Store(false) // Guard or menu restored while settings were stale.
+		if request("/restore", origin, "valid", s) != 200 || replacing.Load() {
+			t.Fatal("stale restore re-armed replacement")
+		}
+	} else if request("/replace", origin, "valid", s) != 409 || replacing.Load() {
+		t.Fatal("unsupported replacement on Windows")
 	}
 	replacing.Store(true)
 	request("/pause", origin, "valid", s)

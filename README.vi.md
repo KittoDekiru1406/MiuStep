@@ -1,22 +1,26 @@
-# MiuStep · 0.12.2 preview
+# MiuStep · 0.12.3 preview
 
 [English](README.md) · [Đóng góp](CONTRIBUTING.md) · [Báo lỗi bảo mật](SECURITY.md) · [Thay đổi](CHANGELOG.md)
 
-MiuStep đặt một thú cưng cạnh con trỏ. Có sáu lựa chọn gồm mèo Japanese Bobtail, mèo lông ngắn, Shiba Inu, Golden Retriever, thỏ tai dài và chiến binh Storm. Mỗi nhân vật có ba màu và nhớ lựa chọn gần nhất. Một pet theo chuột tại một thời điểm. Bản 0.12.2 dựng cả sáu nhân vật bằng hình khối 3D ngay trên máy, không cần cài Blender.
+MiuStep đặt một thú cưng cạnh con trỏ. Có sáu lựa chọn gồm mèo Japanese Bobtail, mèo lông ngắn, Shiba Inu, Golden Retriever, thỏ tai dài và chiến binh Storm. Mỗi nhân vật có ba màu và nhớ lựa chọn gần nhất. Một pet theo chuột tại một thời điểm. Bản 0.12.3 dựng cả sáu nhân vật bằng hình khối 3D ngay trên máy, không cần cài Blender.
 
 Mã, hình và âm thanh do dự án tạo được cấp phép [MIT](LICENSE). Xem [NOTICE](NOTICE) cho thành phần đi kèm và [danh mục quyền tài nguyên](docs/assets.md) cho hình ảnh và âm thanh.
 
-## Tải bản thử 0.12.2
+Bản 0.12.3 chỉnh chân chạm đúng điểm bấm, thân mèo đầy hơn, tai nhỏ hơn và bổ sung phản ứng với touchpad Windows. Bản dựng Mac mới đặt mức tối thiểu macOS 13. Trên X11, ứng dụng nhận thêm lần bấm nhanh và cuộn ngang qua XInput2. Xem [phạm vi đã kiểm](docs/release.md).
+
+## Tải bản thử 0.12.3
+
+Bản DMG dùng chung cho Mac Intel và Apple Silicon từ macOS 13. Phản ứng với touchpad phụ thuộc vào sự kiện chuột do Windows gửi và vẫn cần kiểm tra trên máy thật.
 
 | macOS | Windows 10/11 | Ubuntu / Debian · X11 |
 | :---: | :---: | :---: |
-| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-windows-arm64-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/MiuStep-linux-arm64.deb)** |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/MiuStep-linux-arm64.deb)** |
 
-Mac dùng chung một bản cho chip Apple và Intel. Trên Windows và Linux, chọn **x64** nếu máy dùng Intel hoặc AMD, **ARM64** nếu dùng chip Arm. Thoát bản cũ trước khi cài. Trên Mac, kéo MiuStep vào Applications. Trên Windows, chạy tệp EXE. Trên Ubuntu, mở tệp DEB trong trình cài phần mềm.
+Trên Windows và Linux, chọn **x64** nếu máy dùng Intel hoặc AMD, **ARM64** nếu dùng chip Arm. Chỉ chọn **x86** cho Windows 10 bản 32 bit. Thoát bản cũ trước khi cài. Trên Mac, kéo MiuStep vào Applications. Trên Windows, chạy tệp EXE. Trên Ubuntu, mở tệp DEB trong trình cài phần mềm.
 
-**Trước khi cài** — Bản Mac ký ad hoc và chưa được Apple công chứng. Bộ cài Windows chưa ký. Giữ nguyên các tính năng bảo vệ của hệ điều hành. Đã chạy ứng dụng trên Mac Apple Silicon và X11 ảo Ubuntu ARM64. Windows, Mac Intel và Linux x64 mới được biên dịch. Chưa hỗ trợ Wayland.
+**Trước khi cài** — Bản Mac ký ad hoc và chưa được Apple công chứng. Bộ cài Windows chưa ký. Giữ nguyên các tính năng bảo vệ của hệ điều hành. Đã chạy ứng dụng trên Mac Apple Silicon và X11 ảo Ubuntu ARM64. Linux x64 đã chạy qua giả lập. Windows và Mac Intel mới được biên dịch. Chưa hỗ trợ Wayland.
 
-[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.2) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.2/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
+[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.12.3/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
 
 ![Màn hình chính với mèo tam thể và sáu động tác](docs/home.png)
 
@@ -44,7 +48,7 @@ Trên Mac, mở ứng dụng trực tiếp để vào thiết lập. Mặc đị
 
 Giao diện mặc định dùng tiếng Anh. Để chuyển sang tiếng Việt, mở **Settings → General → Language → Tiếng Việt**. Cửa sổ tự tải lại sau khi lưu.
 
-Ở màn hình chính, dùng **Pet size** hoặc − và + để đổi cỡ pet cạnh chuột. Khi chỉnh cỡ, hình xem thử chuyển về kích thước thật. Chọn **Enlarge** để trở lại chế độ trưng bày. Nút phóng to ở góc phải chỉ mở rộng vùng xem. Kéo ngang trên pet hoặc dùng phím mũi tên trái và phải để xoay. Phím Home đặt lại góc nhìn. Kéo ngang trên đĩa để xoay đủ 360°. Thả chuột để giữ góc đang xem. Nhấn Escape để thoát chế độ phóng lớn.
+Ở màn hình chính, dùng **Pet size** hoặc − và + để đổi cỡ pet cạnh chuột. Khi chỉnh cỡ, hình xem thử chuyển về kích thước thật. Chọn **Enlarge** để trở lại chế độ trưng bày. Nút phóng to ở góc phải chỉ mở rộng vùng xem. Kéo ngang trên pet hoặc dùng phím mũi tên trái và phải để xoay. Phím Home đặt lại góc nhìn. Kéo ngang trên đĩa để xoay đủ 360°. Thả chuột để giữ góc đang xem. Nhấn Escape để thoát chế độ phóng lớn. Khi đang thay con trỏ ở bản 0.12.3, lần nhấn Escape đầu tiên trong cửa sổ thiết lập sẽ trả lại mũi tên.
 
 1. Mở **Thú cưng** hoặc bấm ảnh tròn góc trên. Chọn màu, cỡ và độ hiển thị. Để chọn Golden Retriever đực, bấm **Chó → Golden**. Có ba màu mật ong, kem sữa và nâu đỏ. Trên Mac và Windows, có thể đổi nhanh thú cưng từ menu Miu hoặc khay hệ thống. Mặc định dùng mũi tên thật, tắt âm và không mở khi đăng nhập.
 2. Bấm một trong sáu hình dưới thú cưng hoặc mở **Tất cả động tác** để xem 18 tư thế và phản ứng. Dùng **Rê và kéo** để xem thú cưng đổi dáng theo tốc độ. Cụm tám mũi tên đổi hướng nhìn, hai nút ngoài rìa đổi từng khung hình. Dùng **Cỡ thật** để kiểm trên các nền khác nhau. Thử ở tốc độ 1×, 0,5× hoặc 0,25×. Kéo thanh thời gian để dừng ở một khung. Vào **Thiết lập → Động tác** để chỉnh độ bám con trỏ hoặc tắt riêng phản ứng bấm, cuộn, lắc. Trong **Con trỏ**, chọn bên trái, phải hoặc tự đổi bên.
@@ -83,7 +87,7 @@ Vươn vai và cất tiếng là hai phần của lúc thức dậy có thể xe
 
 ## Dựng từ nguồn
 
-Go 1.22 trở lên, không có dependency Go bên ngoài. Cần Xcode Command Line Tools trên Mac. Trên Ubuntu cài gcc, libc6-dev, libx11-dev, libxext-dev, libxrender-dev, libxfixes-dev và dpkg-dev. Đóng gói Windows từ shell POSIX cần NSIS. Các lệnh đóng gói tạo tệp trong `dist/`. Khối lệnh dưới đây dùng shell POSIX. Trên Windows xem [hướng dẫn PowerShell](docs/install.md#windows). Chỉ bật tự khởi động sau khi đã cài ở vị trí cố định.
+Go 1.22 trở lên, không có dependency Go bên ngoài. Cần Xcode Command Line Tools trên Mac. Trên Ubuntu cài gcc, libc6-dev, libx11-dev, libxext-dev, libxrender-dev, libxi-dev, libxfixes-dev và dpkg-dev. Đóng gói Windows từ shell POSIX cần NSIS. Các lệnh đóng gói tạo tệp trong `dist/`. Khối lệnh dưới đây dùng shell POSIX. Trên Windows xem [hướng dẫn PowerShell](docs/install.md#windows). Chỉ bật tự khởi động sau khi đã cài ở vị trí cố định.
 
 ```sh
 export GOMAXPROCS=2

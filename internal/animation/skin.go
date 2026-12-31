@@ -35,19 +35,25 @@ func (r skeleton) calico(p, h vec, base paint) paint {
 
 func (s *scene) torso(r skeleton, f coat, pet Species) {
 	hip, chest := r.hip, r.shoulder
-	width, depth, neck := 13., 14., 11.2
+	width, depth, neck := 15.2, 16.1, 12.6
 	switch pet {
 	case Golden:
 		width, depth, neck = 14.4, 15.5, 12.9
 	case Shiba:
 		width, depth, neck = 14.6, 15.7, 12.3
 	case Rabbit:
-		width, depth = 16, 14.6
+		width, depth, neck = 16, 14.6, 11.2
 	case Shorthair:
-		width, depth, neck = 12.2, 12.8, 10.6
+		width, depth, neck = 14.1, 14.9, 12
 	}
 	middle := along(hip, chest, .48)
 	middle.y -= 1.2 + r.arch
+	if pet == Bobtail || pet == Shorthair {
+		// A continuous lower belly and a soft taper into the haunches.
+		middle.y += 1.4 * (1 - r.tuck)
+		width += .7 * r.sit
+		depth += .6 * r.sit
+	}
 	middle = middle.add(r.body.right.mul(2.2 * r.bank))
 	r.joints.chain(spineColor, hip, middle, chest, along(chest, r.head.origin, .54), r.head.origin, r.head.at(0, 5, 16))
 	spine := chest.sub(hip).unit()

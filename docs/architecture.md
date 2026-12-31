@@ -13,11 +13,15 @@
 
 Luồng giao diện hệ điều hành luôn giữ OS thread. Gửi tọa độ và biên màn hình trong cùng hệ trục, y tăng xuống dưới. Trên Windows truyền thêm hệ số DPI. Vị trí thân mèo được làm mượt, dấu bấm dùng trực tiếp mẫu chuột. Không phát sinh sự kiện chuột thay người dùng. Khi thêm giống mèo, giữ logic lấy mẫu và hợp đồng BGRA, tách hình dạng khỏi bộ điều khiển chuyển động. Thêm test kích thước, alpha và hướng quay trước khi cho chọn trong giao diện.
 
+Trên X11, `XQueryPointer` cung cấp tọa độ và nút đang giữ. Khi máy chủ cho phép, ứng dụng nhận thêm `XI_RawButtonPress` từ [XInput2](https://www.x.org/releases/current/doc/inputproto/XI2proto.txt) để bắt cú bấm và cuộn ngắn giữa hai lần đọc. Mỗi khung chỉ giữ cờ nút và hướng cuộn gần nhất. Không đăng ký chuyển động thô hay phím gõ. Khi XInput2 không khả dụng, vẫn lấy mẫu như cũ và có thể bỏ lỡ thao tác ngắn.
+
 Các lệnh từ giao diện dùng POST, kiểm Host, Origin và khóa phiên ngẫu nhiên. Không mở CORS. Chỉ tệp tĩnh đọc được bằng GET. Không ghi khóa vào cấu hình. Tắt mạng bên ngoài vẫn dùng được. Trình duyệt có thể lưu thông tin phiên. Trên máy dùng chung, đóng thẻ và thoát ứng dụng sau khi dùng.
 
 ## Phục hồi
 
 Ứng dụng chính phải có phím khẩn cấp và lớp chỉ điểm. Khi người dùng bật thay thế, tiến trình con sở hữu yêu cầu ẩn qua Core Graphics hoặc XFixes. Mất pipe, trễ tín hiệu hoặc thoát sẽ kết thúc yêu cầu. Khi tạm dừng hoặc đổi phím, ứng dụng hủy thay thế. Mac cũng hủy khi nhận thông báo đổi màn hình, chuyển Space hoặc ngủ. Khi không đủ điều kiện, giữ mũi tên và báo trong thiết lập. Không sửa bộ con trỏ hệ thống, không cài daemon thường trú.
+
+Giao diện gửi hai lệnh riêng. `POST /replace` chỉ bật khi nền tảng hỗ trợ, phím khẩn cấp đã sẵn sàng và ứng dụng đang hoạt động. `POST /restore` chỉ hủy yêu cầu ẩn. Lệnh khôi phục vẫn cần khóa phiên và nguồn hợp lệ, chạy được kể cả khi mất phím khẩn cấp. Gửi lại lệnh này sau khi menu hoặc tiến trình bảo vệ đã khôi phục sẽ không bật lại chế độ thay con trỏ. Esc bên trong thiết lập ưu tiên khôi phục, kể cả lúc lệnh bật đang chờ.
 
 Nếu ghi cấu hình lỗi, giữ bản trong bộ nhớ và thử hoàn tác mục đăng nhập vừa đổi. Nếu tệp bị hỏng, lần mở tiếp dùng mặc định. Kiểm tra mục đăng nhập bằng tay nếu quá trình ghi bị ngắt. Nếu không phát được âm, kiểm thiết bị đầu ra và trình phát rồi nghe thử lại. Mèo vẫn chạy khi tắt âm.
 
@@ -78,3 +82,11 @@ Bộ nhớ ảnh xem thử được dùng lại giữa các lần chọn pet. Sh
 Các yêu cầu nghe thử dùng POST có kiểm tra nguồn và khóa phiên như thiết lập. Mỗi mẫu WAV được tạo trong bộ nhớ. Bộ phát ngoài màn hình và Web Audio sử dụng chung mã tổng hợp, với lịch phát độc lập. Bước chân chỉ phát khi qua một chu kỳ và cách lần trước hơn 420 ms.
 
 Trong `lightning.go`, vị trí đầu vũ khí đã qua phép chiếu làm gốc cho vệt chém, sét và vòng xung kích. Tắt hiệu ứng hoặc giảm chuyển động sẽ bỏ qua bước này. Tiếng gọi của pet có thể ngắt tiếng ngủ hoặc bước chân. Bộ phát chỉ giữ một yêu cầu đang chờ, chờ trình phát trước kết thúc rồi mới phát tiếng mới. Tắt âm xóa cả yêu cầu đang chờ. Các mẫu nghe thử dùng cùng danh mục thời lượng với bộ phát tự động.
+
+## Touchpad Windows và điểm bấm
+
+Trên Windows, luồng riêng xử lý [LowLevelMouseProc](https://learn.microsoft.com/en-us/windows/win32/winmsg/lowlevelmouseproc) rồi chuyển tiếp ngay. Khi bấm, ứng dụng ghép cờ nút với tọa độ màn hình có dấu từ [MSLLHOOKSTRUCT](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-msllhookstruct). Một lần trao đổi nguyên tử lấy cả hai cho khung bắt đầu nhịp dẫm. Khung sau lấy lại vị trí hiện tại để theo thao tác kéo. Nhiều nút nhấn trong cùng khung dùng chung điểm nhấn cuối. Khi chỉ có Raw Input, ứng dụng dùng vị trí hiện tại và có thể lệch nếu tay vừa di chuyển. Cuộn chỉ giữ độ cuộn khác 0 gần nhất. Không đọc bàn phím, lưu đường đi hoặc chặn thao tác. WM_INPUT và trạng thái nút vật lý vẫn hoạt động khi không đăng ký được bộ quan sát. Cử chỉ riêng của từng ứng dụng có thể không tạo sự kiện chuột.
+
+Ứng dụng dùng [GetDpiForWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getdpiforwindow) khi có. Các phiên bản Windows 10 cũ hơn dùng [LOGPIXELSX](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-getdevicecaps) chung cho cả hệ thống. Khi nhận [TaskbarCreated](https://learn.microsoft.com/en-us/windows/win32/shell/taskbar), MiuStep đăng ký lại biểu tượng khay để có thể mở thiết lập hoặc thoát sau khi Explorer khởi động lại.
+
+Bộ điều khiển giữ điểm nhấn ban đầu đến khi hoàn tất cú chạm. Để chân vươn đúng chỗ, bộ vẽ chiếu ngược tọa độ màn hình qua camera và dịch vai theo khoảng cách còn lại. Khi kéo, chân trở lại chuyển động giữ vật. Dấu con trỏ luôn đi theo mẫu hiện tại.
