@@ -23,9 +23,13 @@ const samples = 3
 
 type scratch struct {
 	skin     []surface
+	spans    []span
+	inkRows  []span
 	rows     []row
 	coverage []float64
 	mask     []byte
+	disk     []offset
+	diskSize int
 }
 
 var pool = sync.Pool{New: func() any { return new(scratch) }}
@@ -116,6 +120,7 @@ func (p canvas) shape(col paint, x, y float64, curves ...float64) {
 			}
 			r.count = 0
 		}
+		p.inkRows[j].include(lo, hi)
 		v := (float64(j)+.5-low)*sy - .23
 		for i := lo; i < hi; i++ {
 			cov := min(255, uint32(p.coverage[i]*coverage+.5))
@@ -151,53 +156,100 @@ func (p canvas) limb(c paint, x, y, kx, ky, u, v, w, h float64) {
 	p.shape(c, x+dx, y+dy, kx+dx, ky+dy, u+ex, v+ey, u+ex+a*h, v+ey+s*h, u+a*h, v+s*h, u-ex+a*h, v-ey+s*h, u-ex, v-ey, kx-dx, ky-dy, x-dx, y-dy, x-dx-a*w, y-dy-s*w, x-a*w, y-s*w, x+dx-a*w, y+dy-s*w, x+dx, y+dy)
 }
 
-// Dilate the combined silhouette once. Internal seams never receive a rim.
-func (p canvas) outline() {
-	radius := max(1., p.z*2.35)
-	n := p.n
-	clear(p.mask[:n*n])
-	type offset struct {
-		dx, dy int
-		alpha  uint32
+type offset struct {
+	delta int
+	dx    int32
+	alpha uint32
+}
+
+// The projection scale is n/128 and does not change during a turn.
+func (p canvas) rim(radius float64, r int) []offset {
+	if p.diskSize == p.n {
+		return p.disk
 	}
-	var disk []offset
-	var small [256]offset
-	disk = small[:0]
-	r := int(radius + 1)
+	disk := p.disk[:0]
+	n := p.n
 	for y := -r; y <= r; y++ {
 		for x := -r; x <= r; x++ {
 			a := sat(radius + .5 - math.Hypot(float64(x), float64(y)))
 			if a > 0 {
-				disk = append(disk, offset{x, y, uint32(a*255 + .5)})
+				disk = append(disk, offset{y*n + x, int32(x), uint32(a*255 + .5)})
 			}
 		}
 	}
+
+	p.disk, p.diskSize = disk, n
+	return disk
+}
+
+// Dilate the combined silhouette once. Internal seams never receive a rim.
+func (p canvas) outline() {
+	radius := max(1., p.z*2.35)
+	n := p.n
+
+	r := int(radius + 1)
+	disk := p.rim(radius, r)
+	// Limit both passes to the projected model and any flat accents.
+	// The second pass also includes the halo outside those bounds.
+	left, top, right, bottom := n, n, 0, 0
 	for y := 1; y < n-1; y++ {
-		for x := 1; x < n-1; x++ {
+		line := p.inkRows[y]
+		if line.hi == 0 {
+			continue
+		}
+		top, bottom = min(top, y), y+1
+		left, right = min(left, line.lo), max(right, line.hi)
+		for x := max(1, line.lo); x < min(n-1, line.hi); x++ {
 			k := y*n + x
 			i := k*4 + 3
 			a := p.pix[i]
 			if a == 0 || a == 255 && p.pix[i-4] == 255 && p.pix[i+4] == 255 && p.pix[i-4*n] == 255 && p.pix[i+4*n] == 255 {
 				continue
 			}
-			for _, o := range disk {
-				xx, yy := x+o.dx, y+o.dy
-				if uint(xx) >= uint(n) || uint(yy) >= uint(n) {
-					continue
+			// A linear offset is safe away from the canvas edge. Near
+			// the edge, clip each row so it cannot wrap to the next.
+			if x < r || x >= n-r || y < r || y >= n-r {
+				for _, o := range disk {
+					j := k + o.delta
+					if uint(j) >= uint(n*n) || uint(x+int(o.dx)) >= uint(n) {
+						continue
+					}
+					p.mask[j] = max(p.mask[j], byte((uint32(a)*o.alpha+127)/255))
 				}
-				j := yy*n + xx
+				continue
+			}
+			if a == 255 {
+				for _, o := range disk {
+					j := k + o.delta
+					p.mask[j] = max(p.mask[j], byte(o.alpha))
+				}
+				continue
+			}
+			for _, o := range disk {
+				j := k + o.delta
 				p.mask[j] = max(p.mask[j], byte((uint32(a)*o.alpha+127)/255))
 			}
 		}
 	}
-	for i, m := range p.mask[:n*n] {
-		if m == 0 {
-			continue
+	if bottom == 0 {
+		return
+	}
+	left, right = max(0, left-r), min(n, right+r)
+	for y := max(0, top-r); y < min(n, bottom+r); y++ {
+		start := y*n + left
+		line := p.mask[start : y*n+right]
+		for x, m := range line {
+			i := start + x
+			if m == 0 {
+				continue
+			}
+			dst := p.pix[i*4 : i*4+4]
+			a := byte((int(m)*int(255-dst[3]) + 127) / 255)
+			dst[0] += a
+			dst[1] += a
+			dst[2] += a
+			dst[3] += a
 		}
-		dst := p.pix[i*4 : i*4+4]
-		a := byte((int(m)*int(255-dst[3]) + 127) / 255)
-		for k := range dst {
-			dst[k] += a
-		}
+		clear(line)
 	}
 }

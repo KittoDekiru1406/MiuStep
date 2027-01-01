@@ -17,7 +17,7 @@ func (s *scene) facet(a, b, c vec, metal paint) {
 	y0, y1 := max(0, int(half+min(a.y, b.y, c.y)*t)), min(s.size, int(half+max(a.y, b.y, c.y)*t)+1)
 	for j := y0; j < y1; j++ {
 		y := (float64(j)-half)/t - a.y
-		row := s.skin[j*s.size : (j+1)*s.size]
+		row := s.scanline(j, x0, x1)
 		for i := x0; i < x1; i++ {
 			x := (float64(i)-half)/t - a.x
 			r, q := (x*v.y-y*v.x)/n.z, (y*u.x-x*u.y)/n.z

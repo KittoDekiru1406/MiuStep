@@ -204,3 +204,33 @@ func TestTurnLoop(t *testing.T) {
 		}
 	}
 }
+
+func TestPosePriorityFollowsAngularSpeed(t *testing.T) {
+	var a Animator
+	a.Configure(Behavior{Pet: Bobtail})
+	step := func(x, y float64) {
+		a.Update(Sample(x, y, 0, 0, 0, 0, 1400, 900, 1), 1./120, 96, "auto")
+	}
+	for i := 0; i < 480; i++ {
+		angle := float64(i) * 3.4 / 120
+		step(450+190*math.Cos(angle), 400+170*math.Sin(angle))
+		if i > 120 && a.NeedsFreshPose() {
+			t.Fatalf("extra drawing on a gentle arc at %d: body %.3f head %.3f", i, a.c.rotation, a.c.gaze)
+		}
+	}
+	for _, axis := range []float64{0, math.Pi / 2, math.Pi / 4} {
+		a = Animator{}
+		a.Configure(Behavior{Pet: Bobtail})
+		advance := func(distance float64) { step(550+math.Sin(axis)*distance, 400+math.Cos(axis)*distance) }
+		for i := 0; i <= 60; i++ {
+			advance(3 * float64(i))
+		}
+		if a.NeedsFreshPose() {
+			t.Fatal("constant velocity")
+		}
+		advance(130)
+		if !a.NeedsFreshPose() {
+			t.Fatalf("missed rapid reversal at %.2f", axis)
+		}
+	}
+}

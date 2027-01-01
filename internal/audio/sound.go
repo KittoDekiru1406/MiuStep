@@ -1,7 +1,6 @@
 package audio
 
 import (
-	"bytes"
 	"encoding/binary"
 	"math"
 	"sync"
@@ -26,35 +25,36 @@ func wave(kind string, volume int) []byte {
 	if n == 0 {
 		return nil
 	}
-	var w bytes.Buffer
-	w.Grow(44 + 2*n)
-	w.WriteString("RIFF")
-	put := func(v int) { binary.Write(&w, binary.LittleEndian, uint32(v)) }
-	put(36 + 2*n)
-	w.WriteString("WAVEfmt ")
-	put(16)
-	put(65537)
-	put(rate)
-	put(rate * 2)
-	put(16<<16 | 2)
-	w.WriteString("data")
-	put(n * 2)
+	// Mono PCM16 has a fixed 44-byte WAV header. Fill the exact-size
+	// output directly, including for uncached preview requests.
+	w := make([]byte, 44+2*n)
+	copy(w, "RIFF")
+	binary.LittleEndian.PutUint32(w[4:], uint32(len(w)-8))
+	copy(w[8:], "WAVEfmt ")
+	binary.LittleEndian.PutUint32(w[16:], 16)
+	binary.LittleEndian.PutUint16(w[20:], 1) // PCM
+	binary.LittleEndian.PutUint16(w[22:], 1) // one channel
+	binary.LittleEndian.PutUint32(w[24:], rate)
+	binary.LittleEndian.PutUint32(w[28:], 2*rate)
+	binary.LittleEndian.PutUint16(w[32:], 2)
+	binary.LittleEndian.PutUint16(w[34:], 16)
+	copy(w[36:], "data")
+	binary.LittleEndian.PutUint32(w[40:], uint32(2*n))
 	synth := instrument{seed: 41}
+	attack := .009
+	if kind == "tap" || kind == "drop" {
+		attack = .0025
+	}
 	for i := 0; i < n; i++ {
 		t := float64(i) / rate
 		u := t / duration
 		v := synth.sample(kind, t, u)
-		attack := .009
-		if kind == "tap" || kind == "drop" {
-			attack = .0025
-		}
 		amp := ease(t/attack) * ease((1-u)*5) * float64(volume) * 220
 		v = max(-1, min(1, v))
 		pcm := int16(v * amp)
-		w.WriteByte(byte(pcm))
-		w.WriteByte(byte(pcm >> 8))
+		binary.LittleEndian.PutUint16(w[44+2*i:], uint16(pcm))
 	}
-	return w.Bytes()
+	return w
 }
 
 // The device is monophonic. Keep at most one replacement cue while the
@@ -62,6 +62,32 @@ func wave(kind string, volume int) []byte {
 type cue struct {
 	kind   string
 	volume int
+}
+
+// Only the desktop player uses this cache. Sample returns a separate,
+// writable slice. Keep one level per sound and cap the retained PCM at
+// four clips, even when the volume slider changes continuously.
+type clipCache [4]struct {
+	cue
+	data []byte
+}
+
+func (clips *clipCache) lookup(c cue) []byte {
+	for i := range clips {
+		if clips[i].cue == c {
+			return clips[i].data
+		}
+	}
+	return nil
+}
+
+func (clips *clipCache) remember(c cue, data []byte) {
+	i := 0
+	for i < len(clips)-1 && clips[i].kind != c.kind {
+		i++
+	}
+	copy(clips[1:i+1], clips[:i])
+	clips[0].cue, clips[0].data = c, data
 }
 
 func priority(kind string) int {
@@ -84,12 +110,14 @@ var audio struct {
 	failed  bool
 	current string
 	next    cue
+	clips   clipCache
 }
 
 func Silence() {
 	audio.Lock()
 	defer audio.Unlock()
 	audio.next = cue{}
+	audio.clips = clipCache{}
 	if audio.stop != nil {
 		audio.stop()
 	}
@@ -130,14 +158,19 @@ func start(c cue) {
 	audio.until = time.Now().Add(cooldown)
 	canceled := false
 	audio.stop = func() { canceled = true }
+	cached := audio.clips.lookup(c)
 	go func() {
-		b := wave(c.kind, c.volume)
+		b := cached
+		if b == nil {
+			b = wave(c.kind, c.volume)
+		}
 		audio.Lock()
 		if canceled {
 			finish()
 			audio.Unlock()
 			return
 		}
+		audio.clips.remember(c, b)
 		audio.Unlock()
 		wait, cancel := output(b)
 		audio.Lock()

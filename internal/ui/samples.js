@@ -26,6 +26,14 @@ async function audition(button) {
     $("Volume").focus();
     return;
   }
+  const group = ["voice", "rest"].includes(button.id) ? "VoiceVolume" :
+    ["tap", "axe", "hammer", "thunder"].includes(button.id) ? "TapVolume" : "MotionVolume";
+  if (!state.prefs[group]) {
+    status.textContent = tr("This sound group is muted. Raise its level to preview.");
+    $("mix").open = true;
+    $(group).focus();
+    return;
+  }
   const pet = pets[state.prefs.Pet];
   let name = button.id;
   if (name === "voice") name = pet[4];

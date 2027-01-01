@@ -29,6 +29,14 @@ func TestSettingsAPI(t *testing.T) {
 	}
 	s := defaults
 	s.Size = 142
+	for _, path := range []string{"/performance", "/focus?minutes=15", "/resume"} {
+		if request(path, origin, "wrong", s) != 403 || request(path, origin, "valid", s) != 200 {
+			t.Fatal("access", path)
+		}
+	}
+	if paused.Load() || request("/focus?minutes=-1", origin, "valid", s) != 400 {
+		t.Fatal("focus validation")
+	}
 	for _, op := range []string{"check", "download", "cancel", "reveal", "install"} {
 		if request("/updates/"+op, origin, "invalid", s) != 403 || request("/updates/"+op, "https://example.org", "valid", s) != 403 {
 			t.Fatal("unprotected update route", op)
@@ -155,6 +163,9 @@ func TestUpgradeFrom010(t *testing.T) {
 		t.Fatal("unexpected first run")
 	}
 	s := preferences.Load()
+	if s.Performance != "auto" || s.VoiceVolume != 100 || s.TapVolume != 100 || s.MotionVolume != 100 || s.LargeMarker || s.HideFullscreen || s.Exclusions != "" {
+		t.Fatal("old preferences must keep sounds and automatic power defaults")
+	}
 	if s.Language != "vi" || s.Pet != "shiba" || s.Coat != 2 || s.Size != 143 || !s.Sound || !s.MotionSound || s.Volume != 18 || s.Shortcut != "J" || s.Marker != "paw" || s.SavedCoats[4] != 2 {
 		t.Fatal(s)
 	}

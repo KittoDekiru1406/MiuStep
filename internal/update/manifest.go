@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-const Version = "0.13.0"
+const Version = "0.14.0"
 const ManifestName = "MiuStep-update.json"
 const domain = "MiuStep desktop update v1\n"
 const maxPackage = 100 << 20

@@ -296,6 +296,30 @@ const { spawn } = require("child_process"),
     await open("play");
     await page.waitForFunction(()=>playing && !singleFrame && frame!==37);
     await open("play");
+    // Exercise the long-hidden eviction path without a 15 s wait per turn.
+    assert(await page.evaluate(async () => {
+      const held = frame, nativeTimeout = window.setTimeout;
+      try {
+        for (let i = 0; i < 20; i++) {
+          Object.defineProperty(document, "hidden", { value: true, configurable: true });
+          window.setTimeout = (fn, ms, ...args) => nativeTimeout(fn, ms === 15000 ? 0 : ms, ...args);
+          document.dispatchEvent(new Event("visibilitychange"));
+          window.setTimeout = nativeTimeout;
+          await new Promise((r) => setTimeout(r, 10));
+          if (i === 0 && (atlas || atlasKey)) return false;
+          delete document.hidden;
+          document.dispatchEvent(new Event("visibilitychange"));
+          for (let n = 0; !atlas && n < 300; n++)
+            await new Promise((r) => setTimeout(r, 10));
+          if (!atlas) return false;
+          if (frame !== held || playing || !atlasKey.includes("bones=1")) return false;
+        }
+        return true;
+      } finally {
+        window.setTimeout = nativeTimeout;
+        delete document.hidden;
+      }
+    }));
     await page.setViewportSize({width:375, height:812});
     await shot("bones-mobile");
     await page.setViewportSize({width:994, height:698});
@@ -343,7 +367,15 @@ const { spawn } = require("child_process"),
     await page.locator('[data-mark="paw"]').click();
     await wait();
     assert.equal(await page.evaluate(() => state.prefs.Marker), "paw");
+    await el("LargeMarker").click();
+    await wait();
+    assert(await page.evaluate(() => state.prefs.LargeMarker && $("spot").style.transform === "scale(1.5)"));
     await tab("behavior");
+    for (const mode of ["smooth", "saver", "auto", "balanced"]) {
+      await el("Performance").selectOption(mode);
+      await wait();
+      assert.equal(await page.evaluate(() => state.prefs.Performance), mode);
+    }
     assert(await el("NoImpact").isChecked());
     await el("NoTap").click();
     await wait();
@@ -359,6 +391,7 @@ const { spawn } = require("child_process"),
     await el("QuietMotion").click();
     await wait();
     assert(await el("NoRoll").isDisabled());
+    assert(await el("Performance").isDisabled());
     assert(await el("NoImpact").isDisabled());
     await el("QuietMotion").click();
     await tab("sound");
@@ -372,6 +405,13 @@ const { spawn } = require("child_process"),
     }
     assert(await page.evaluate(() => window.samples.every(Boolean)));
     await page.waitForFunction(()=>!sampling);
+    await page.locator("#mix summary").click();
+    await el("TapVolume").fill("0");
+    await wait();
+    await el("tap").click();
+    assert.match(await el("audio").innerText(), /muted/);
+    await el("TapVolume").fill("65");
+    await wait();
     await el("Volume").fill("0");
     await wait();
     await el("tap").click();
@@ -384,6 +424,26 @@ const { spawn } = require("child_process"),
     await el("Sound").click();
     await el("Volume").fill("15");
     await tab("system");
+    await page.locator('[data-minutes="15"]').click();
+    await wait();
+    assert(await page.evaluate(() => state.paused && state.focusMinutes === 15 && !state.replace));
+    await el("resume").click();
+    await wait();
+    assert(await page.evaluate(() => !state.paused && !state.replace));
+    await el("Exclusions").fill("Demo, Keynote");
+    await el("Exclusions").blur();
+    await wait();
+    await el("HideFullscreen").click();
+    await wait();
+    await page.locator("#diagnostics summary").click();
+    await page.waitForFunction(() => $("cpu").textContent.endsWith("%") && $("rss").textContent.endsWith("MiB"));
+    assert.equal(await page.locator("#poses button").count(), 18);
+    assert.match(await el("poseRate").innerText(), /[0-9]/);
+    for (const id of ["gap95", "gap99"]) {
+      assert.match(await el(id).innerText(), /^(—|[0-9]+\.[0-9]{2} ms)$/);
+    }
+    await shot("focus");
+    await page.locator("#diagnostics summary").click();
     await el("Shortcut").selectOption("J");
     await wait();
     const prefs = JSON.parse(
@@ -398,6 +458,8 @@ const { spawn } = require("child_process"),
         prefs.Size === 143 &&
         prefs.NoRoll &&
         prefs.NoImpact && !prefs.NoTap &&
+        prefs.Performance === "balanced" && prefs.Exclusions === "Demo, Keynote" &&
+        prefs.TapVolume === 65 && prefs.HideFullscreen &&
         prefs.Shortcut === "J" &&
         prefs.Volume === 15 && prefs.MotionSound && !prefs.Sound,
     );
@@ -474,13 +536,15 @@ const { spawn } = require("child_process"),
     await el("Language").selectOption("en");
     await page.waitForFunction(() => document.documentElement.lang === "en" && typeof atlas !== "undefined" && atlas);
     await el("pause").click();
-    await page.getByText("Hidden", {exact:true}).waitFor();
+    await page.waitForFunction(() => $("status").textContent === "Hidden" && state.paused);
     await open("settings");
     await tab("system");
     page.on("dialog", (d) => d.accept());
     await el("reset").click();
     await page.waitForFunction(() => state.prefs.Size === 96 && !state.paused);
     assert(!(await page.evaluate(() => state.prefs.NoImpact)));
+    assert(await page.evaluate(() => !state.prefs.LargeMarker && !state.prefs.Exclusions &&
+      !state.prefs.HideFullscreen && state.prefs.Performance === "auto" && state.prefs.TapVolume === 100));
     await el("close").click();
     await el("quit").click();
     await page.getByText("MiuStep has quit.").waitFor();

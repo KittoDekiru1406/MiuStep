@@ -1075,3 +1075,34 @@ main.expanded #workspace {
 #updateNotice {margin-top:10px}
 #settings.hasUpdate {position:relative}
 #settings.hasUpdate::after {content:""; position:absolute; top:4px; right:2px; width:9px; height:9px; background:var(--accent); border:1px solid var(--ink); border-radius:50%}
+
+.focusRow {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.focusRow button { background: var(--base); padding: 8px 12px; font-size: .92rem; }
+.focusRow button:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+#resume { background: var(--accent); color: #171719; }
+.group .exceptions { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+#Exclusions {
+  border-radius: 10px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  width: 100%;
+  padding: 8px;
+}
+#mix, #diagnostics { margin-block: 18px; }
+#mix summary, #diagnostics summary { cursor: pointer; font-weight: 650; }
+#diagnostics dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  padding: 14px;
+  background: var(--base);
+  border-radius: 16px;
+}
+#diagnostics dd { text-align: right; margin: 0; font-weight: 600; }

@@ -13,8 +13,13 @@ import (
 )
 
 type Settings struct {
-	Language    string
-	AutoUpdates bool
+	LargeMarker                          bool
+	VoiceVolume, MotionVolume, TapVolume int
+	Exclusions                           string
+	HideFullscreen                       bool
+	Language                             string
+	Performance                          string
+	AutoUpdates                          bool
 	animation.Behavior
 	SavedCoats                               [len(Library)]int
 	Opacity                                  int
@@ -23,7 +28,7 @@ type Settings struct {
 	QuietMotion, Sound, MotionSound, Startup bool
 }
 
-var Defaults = Settings{Language: "en", Behavior: animation.Behavior{Pet: animation.Bobtail}, Opacity: 100, Size: 96, Volume: 35, Position: "auto", Marker: "dot", Shortcut: "M"}
+var Defaults = Settings{Language: "en", Performance: "auto", VoiceVolume: 100, MotionVolume: 100, TapVolume: 100, Behavior: animation.Behavior{Pet: animation.Bobtail}, Opacity: 100, Size: 96, Volume: 35, Position: "auto", Marker: "dot", Shortcut: "M"}
 
 // Slots are persisted in this order. Append new species without reordering.
 var Library = [...]animation.Species{animation.Bobtail, animation.Shiba, animation.Rabbit, animation.Shorthair, animation.Golden, animation.Storm}
@@ -44,7 +49,34 @@ func (s *Settings) Choose(i int) {
 	s.Pet = Library[i]
 	s.Coat = s.SavedCoats[i]
 }
+func (s Settings) CueVolume(event string) int {
+	gain := s.VoiceVolume
+	switch event {
+	case "roll", "drag", "drop", "dash", "stride", "rattle":
+		gain = s.MotionVolume
+	case "tap", "axe", "hammer", "thunder":
+		gain = s.TapVolume
+	}
+	if gain == 0 || s.Volume == 0 {
+		return 0
+	}
+	return max(1, (s.Volume*gain+50)/100)
+}
+
 func (s Settings) Valid() bool {
+	for _, gain := range []int{s.VoiceVolume, s.MotionVolume, s.TapVolume} {
+		if gain < 0 || gain > 100 {
+			return false
+		}
+	}
+	if len(s.Exclusions) > 480 || strings.ContainsAny(s.Exclusions, "\x00\r\n") {
+		return false
+	}
+	switch s.Performance {
+	case "auto", "smooth", "balanced", "saver":
+	default:
+		return false
+	}
 	for _, coat := range s.SavedCoats {
 		if coat < 0 || coat >= animation.PaletteCount() {
 			return false

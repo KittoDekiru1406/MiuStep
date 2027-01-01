@@ -50,7 +50,7 @@ exec 4>&- 5<&-
 wait "$probe"
 echo "X11 between-frame button and scroll checks passed"
 start_app(){
-  "$bin" -no-open -duration 24s > "$work/url" &
+  "$bin" -no-open -duration 40s > "$work/url" &
   pid=$!
   sleep .6
   read -r u <"$work/url"
@@ -90,6 +90,21 @@ call(){
  exec 3>&-
 }
 call state | grep -q '"key":true'
+# Let the pet warm up its 4 Hz sleep loop. The first motion must move
+# the panel without waiting for the next quarter-second animation frame.
+xdotool mousemove 200 320
+sleep 11.5
+xdotool mousemove 760 320
+sleep .14
+xwininfo -root -tree | grep -E '"MiuStep".*[0-9]+x[0-9]+\+[67][0-9]{2}\+'
+echo "X11 wake on movement passed"
+call replace | grep -q '"replace":true'
+sleep .5
+find_guard
+call 'focus?minutes=15' | grep -q '"paused":true.*"replace":false'
+guard_exited
+call resume | grep -q '"paused":false.*"replace":false'
+sleep .2
 call replace | grep -q '"replace":true'
 sleep .5
 find_guard
@@ -107,6 +122,12 @@ sleep .2
 xwininfo -root -tree | grep 'MiuStep marker.*13x13+614+425'
 call save '{"Marker":"paw","Pet":"golden"}' | grep -q '"Marker":"paw"'
 sleep .25
+xwininfo -root -tree | grep 'MiuStep marker.*25x25+608+419'
+call save '{"LargeMarker":true}' | grep -q '"LargeMarker":true'
+sleep .15
+xwininfo -root -tree | grep 'MiuStep marker.*37x37+602+413'
+call save '{"LargeMarker":false}' | grep -q '"LargeMarker":false'
+sleep .15
 xwininfo -root -tree | grep 'MiuStep marker.*25x25+608+419'
 xdotool click 1 mousedown 1 mousemove 625 432 mouseup 1 click 4
 sleep .3

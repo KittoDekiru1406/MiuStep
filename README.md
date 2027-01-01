@@ -4,25 +4,25 @@
 
 A little desktop companion that walks, runs, rolls and naps beside your pointer. Pick a Japanese Bobtail, Domestic Shorthair, Golden Retriever, Shiba Inu, rabbit or Storm. One character follows you at a time. MiuStep remembers each one's colors.
 
-**0.13.0 · Pre-release** · Free and [MIT licensed](LICENSE). No account, tracking service or subscription. The system pointer stays visible by default. Sound and launch at login are opt-in.
+**0.14.0 · Pre-release** · Free and [MIT licensed](LICENSE). No account, tracking service or subscription. The system pointer stays visible by default. Sound and launch at login are opt-in.
 
-Both cats now have rounder faces and softer eyes. Walk slowly to see alternating steps, move quickly to see the paws land in pairs, or click to watch a paw lift, strike and spring back.
+New in 0.14.0 · Choose how often your pet redraws, pause it during a meeting or hide it in selected apps. Adjust voices, clicks and movement sounds separately.
 
-**Upgrading from [0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) or earlier?** Quit the app and install this release manually. In 0.13.0, use **Settings → General → Updates** to check for [signed updates](docs/updates.md). Daily checks are optional. Downloads require confirmation.
+**Upgrading from [0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) or earlier?** Quit the app and install this release manually. From 0.13.0 onward, use **Settings → General → Updates** to check for [signed updates](docs/updates.md). Daily checks are optional. Downloads require confirmation.
 
-## Download 0.13.0 · Pre-release
+## Download 0.14.0 · Pre-release
 
 The Universal DMG targets macOS 13 and later. Windows touchpad reactions depend on the mouse events delivered by Windows and still need [testing on physical devices](docs/release.md).
 
 | macOS | Windows 10/11 | Ubuntu / Debian · X11 |
 | :---: | :---: | :---: |
-| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-linux-arm64.deb)** |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-linux-arm64.deb)** |
 
 Mac users can use the same DMG on Apple Silicon and Intel. For Windows or Linux, choose **x64** for Intel or AMD, **ARM64** for Arm. Use **x86** only for 32-bit Windows 10. Quit any running copy first. On Mac, drag MiuStep to Applications. On Windows, run Setup. On Ubuntu, open the DEB in the software installer.
 
 **Before installing** — macOS builds are signed ad hoc and lack notarization. Windows installers are unsigned. Leave system protections enabled. We tested the app on Apple Silicon and virtual Ubuntu ARM64 X11. Windows, Intel Mac and Linux x64 still need desktop testing. Wayland is unsupported.
 
-[Release notes](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) · [SHA-256 checksums](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/SHA256SUMS) · [Install, update or remove](docs/install.md)
+[Release notes](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.14.0) · [SHA-256 checksums](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/SHA256SUMS) · [Install, update or remove](docs/install.md)
 
 ![MiuStep home screen with a calico Japanese Bobtail, size slider, rotation controls and six actions](docs/home.png)
 
@@ -53,6 +53,12 @@ Build from the source tree with Go 1.22+ and the [platform prerequisites](CONTRI
 - **Reduce motion.** The Motion tab lets you disable individual reactions or reduce them together.
 
 ![Six characters sitting, moving, tapping, rolling, falling and sleeping](docs/poses.png)
+
+## Power, focus and sound
+
+- **Motion → Performance** selects Smooth on external power and Balanced on battery by default. Choose Balanced or Battery saver to limit new poses to 60 or 30 per second during steady movement. The pointer and contact marker keep their own clock. Clicks and sudden turns can briefly exceed the pose limit.
+- **General → Focus** hides the pet for 15, 30 or 60 minutes. Select Resume to return early. Full-screen detection and local app exceptions are optional. Check [how matching works](docs/install.md#focus-and-performance) before sharing a screen.
+- **General → Live performance** shows process CPU, resident memory, animation work and intervals between updates sent to the OS. **Sound → Sound mix** adjusts calls, taps and movement separately. On Mac and X11, **Larger click marker** enlarges the target around the same click point.
 
 ## Privacy and development
 

@@ -3,10 +3,50 @@ package main
 import (
 	"miustep/internal/animation"
 	"miustep/internal/audio"
+	"path/filepath"
 	"syscall"
 	"time"
 	"unsafe"
 )
+
+var queryImage = syscall.NewLazyDLL("kernel32.dll").NewProc("QueryFullProcessImageNameW")
+
+func foreground(wantName, wantFull bool) (name string, full bool) {
+	h := win("GetForegroundWindow")
+	if h == 0 || h == win("GetDesktopWindow") || h == win("GetShellWindow") {
+		return
+	}
+	if wantFull {
+		var bounds rect
+		var m info
+		m.size = uint32(unsafe.Sizeof(m))
+		mon := win("MonitorFromWindow", h, 2)
+		if win("GetWindowRect", h, uintptr(unsafe.Pointer(&bounds))) != 0 && win("GetMonitorInfoW", mon, uintptr(unsafe.Pointer(&m))) != 0 {
+			full = bounds.l <= m.monitor.l && bounds.t <= m.monitor.t && bounds.r >= m.monitor.r && bounds.b >= m.monitor.b
+		}
+	}
+	if wantName {
+		var pid uint32
+		win("GetWindowThreadProcessId", h, uintptr(unsafe.Pointer(&pid)))
+		if proc, err := syscall.OpenProcess(0x1000, false, pid); err == nil {
+			defer syscall.CloseHandle(proc)
+			var buf [1024]uint16
+			n := uint32(len(buf))
+			if ok, _, _ := queryImage.Call(uintptr(proc), 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n))); ok != 0 {
+				name = filepath.Base(syscall.UTF16ToString(buf[:n]))
+			}
+		}
+	}
+	return
+}
+
+var powerStatus = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemPowerStatus")
+
+func onBattery() bool {
+	var status [12]byte
+	ok, _, _ := powerStatus.Call(uintptr(unsafe.Pointer(&status[0])))
+	return ok != 0 && status[0] == 0
+}
 
 var user = syscall.NewLazyDLL("user32.dll")
 var gdi = syscall.NewLazyDLL("gdi32.dll")
@@ -111,6 +151,10 @@ func run() {
 	key := ""
 	start := time.Now()
 	var events pointerEvents
+	// WM_INPUT may arrive much faster than the display clock.
+	var event rawMouse
+	var batch [768]uint64
+	var count uint32
 	var icon notify
 	trayProc := shell.NewProc("Shell_NotifyIconW")
 	taskbarCreated := uint32(win("RegisterWindowMessageW", uintptr(unsafe.Pointer(wide("TaskbarCreated")))))
@@ -130,10 +174,22 @@ func run() {
 			pause(!paused.Load())
 			return 0
 		case 0x00ff: // WM_INPUT, mouse only
-			var event rawMouse
-			count := uint32(unsafe.Sizeof(event))
+			if hidden() {
+				break // DefWindowProc still owns cleanup.
+			}
+			count = uint32(unsafe.Sizeof(event))
 			if win("GetRawInputData", l, 0x10000003, uintptr(unsafe.Pointer(&event)), uintptr(unsafe.Pointer(&count)), unsafe.Offsetof(event.flags)) == uintptr(count) && event.typ == 0 {
 				events.raw(event.buttons, event.data)
+				// The current message has already been removed. Drain at most one
+				// more buffer before returning to hotkeys and the frame deadline.
+				// WOW64 keeps the original GetRawInputData path.
+				if unsafe.Sizeof(uintptr(0)) == 8 && win("GetQueueStatus", 0x400)>>16&0x400 != 0 {
+					count = uint32(unsafe.Sizeof(batch))
+					n := win("GetRawInputBuffer", uintptr(unsafe.Pointer(&batch[0])), uintptr(unsafe.Pointer(&count)), unsafe.Offsetof(event.flags))
+					if n > 0 && n <= unsafe.Sizeof(batch)/24 {
+						events.batch64(unsafe.Slice((*byte)(unsafe.Pointer(&batch[0])), unsafe.Sizeof(batch)), int(n))
+					}
+				}
 			}
 		case 0x10, 0x2:
 			quit = true
@@ -147,9 +203,9 @@ func run() {
 				if paused.Load() {
 					label = "Resume"
 				}
-				items := []string{label, "Settings...", "Mute", "Japanese Bobtail", "Shiba Inu", "Rabbit", "Domestic Shorthair", "Golden Retriever", "Storm", "Quit MiuStep"}
+				items := []string{label, "Settings...", "Mute", "Japanese Bobtail", "Shiba Inu", "Rabbit", "Domestic Shorthair", "Golden Retriever", "Storm", "Hide for 15 minutes", "Quit MiuStep"}
 				if preferences.Load().Language == "vi" {
-					items = []string{"Ẩn / hiện thú cưng", "Thiết lập…", "Tắt âm thanh", "Japanese Bobtail", "Shiba Inu", "Thỏ tai dài", "Mèo lông ngắn", "Golden Retriever", "Storm", "Thoát MiuStep"}
+					items = []string{"Ẩn / hiện thú cưng", "Thiết lập…", "Tắt âm thanh", "Japanese Bobtail", "Shiba Inu", "Thỏ tai dài", "Mèo lông ngắn", "Golden Retriever", "Storm", "Ẩn trong 15 phút", "Thoát MiuStep"}
 				}
 				for i, s := range items {
 					flag := uintptr(0)
@@ -172,6 +228,8 @@ func run() {
 				case 4, 5, 6, 7, 8, 9:
 					change(func(s *Settings) { s.Choose(int(action) - 4) })
 				case 10:
+					pauseFor(true, 15*time.Minute)
+				case 11:
 					quit = true
 				}
 			}
@@ -220,7 +278,13 @@ func run() {
 	defer release()
 	var e engine
 	var msg message
-	ticker := time.NewTicker(time.Second / 60)
+	// Syscall pointer arguments escape to the heap. These synchronous calls
+	// only need one set of scratch values for the lifetime of the UI thread.
+	var pt, dest, sz, src point
+	var pixel rect
+	var mi info
+	blend := uint32(0x01ff0000)
+	ticker := time.NewTicker(desktopTick)
 	defer ticker.Stop()
 	win("ShowWindow", hwnd, 8)
 	shown := true
@@ -238,31 +302,36 @@ func run() {
 		for win("PeekMessageW", uintptr(unsafe.Pointer(&msg)), 0, 0, 0, 1) != 0 {
 			win("DispatchMessageW", uintptr(unsafe.Pointer(&msg)))
 		}
-		if shown == paused.Load() {
+		e.rules.check(prefs)
+		if shown == hidden() {
 			shown = !shown
+			e.invalidate()
 			if shown {
+				ticker.Reset(desktopTick)
 				win("ShowWindow", hwnd, 8)
 			} else {
+				ticker.Reset(hiddenTick)
 				win("ShowWindow", hwnd, 0)
 			}
 		}
-		if paused.Load() {
+		if hidden() {
 			events.take(point{})
 			if *stop > 0 && time.Since(start) >= *stop {
+				e.timing.report(e.frames)
 				break
 			}
 			continue
 		}
-		var pt point
 		if win("GetCursorPos", uintptr(unsafe.Pointer(&pt))) == 0 {
 			events.take(point{})
 			continue
 		}
-		pt, taps, scroll := events.take(pt)
+		var taps int
+		var scroll float64
+		pt, taps, scroll = events.take(pt)
 		// Pass a rectangle by pointer so negative coordinates work on x86 too.
-		pixel := rect{pt.X, pt.Y, pt.X + 1, pt.Y + 1}
+		pixel = rect{pt.X, pt.Y, pt.X + 1, pt.Y + 1}
 		mon := win("MonitorFromRect", uintptr(unsafe.Pointer(&pixel)), 2)
-		var mi info
 		mi.size = uint32(unsafe.Sizeof(mi))
 		if win("GetMonitorInfoW", mon, uintptr(unsafe.Pointer(&mi))) == 0 {
 			continue
@@ -292,12 +361,20 @@ func run() {
 			old, _, _ = gdi.NewProc("SelectObject").Call(dc, dib)
 			prev = n
 		}
+		dest = point{int32(e.x) - int32(n/2), int32(e.y) - int32(n/2)}
+		// With no new pixels the compositor can keep its previous bitmap.
+		// Fall back to a full update if the position-only call fails.
+		if e.moveOnly && win("UpdateLayeredWindow", hwnd, 0, uintptr(unsafe.Pointer(&dest)), 0, 0, 0, 0, 0, 0) != 0 {
+			e.submitted()
+			continue
+		}
 		copy(unsafe.Slice((*byte)(bits), len(data)), data)
-		dest := point{int32(e.x) - int32(n/2), int32(e.y) - int32(n/2)}
-		sz := point{int32(n), int32(n)}
-		src := point{}
-		blend := uint32(0x01ff0000)
-		win("UpdateLayeredWindow", hwnd, 0, uintptr(unsafe.Pointer(&dest)), uintptr(unsafe.Pointer(&sz)), dc, uintptr(unsafe.Pointer(&src)), 0, uintptr(unsafe.Pointer(&blend)), 2)
+		sz = point{int32(n), int32(n)}
+		if win("UpdateLayeredWindow", hwnd, 0, uintptr(unsafe.Pointer(&dest)), uintptr(unsafe.Pointer(&sz)), dc, uintptr(unsafe.Pointer(&src)), 0, uintptr(unsafe.Pointer(&blend)), 2) == 0 {
+			e.invalidate()
+		} else {
+			e.submitted()
+		}
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"image/png"
 	"miustep/internal/animation"
 	"miustep/internal/audio"
 	"miustep/internal/ui"
@@ -146,7 +145,7 @@ func handler(origin, token string) http.HandlerFunc {
 		}
 		s := *preferences.Load()
 		if name, ok := strings.CutPrefix(r.URL.Path, "/sample/"); ok {
-			data := audio.Sample(name, s.Volume)
+			data := audio.Sample(name, s.CueVolume(name))
 			if data == nil {
 				http.NotFound(w, r)
 				return
@@ -157,7 +156,7 @@ func handler(origin, token string) http.HandlerFunc {
 		}
 		switch r.URL.Path {
 		case "/save":
-			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048)).Decode(&s) != nil || !s.Valid() {
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&s) != nil || !s.Valid() {
 				w.WriteHeader(400)
 				return
 			}
@@ -171,18 +170,39 @@ func handler(origin, token string) http.HandlerFunc {
 				return
 			}
 			pause(false)
+		case "/performance":
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(readHealth())
+			return
+		case "/focus":
+			switch r.URL.Query().Get("minutes") {
+			case "15":
+				pauseFor(true, 15*time.Minute)
+			case "30":
+				pauseFor(true, 30*time.Minute)
+			case "60":
+				pauseFor(true, time.Hour)
+			default:
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		case "/resume":
+			pause(false)
 		case "/pause":
 			pause(!paused.Load())
 		case "/quit":
 			pause(true)
 			quitting.Store(true)
 		case "/replace":
-			if !hotkeyOK.Load() || paused.Load() || runtime.GOOS == "windows" {
+			if !hotkeyOK.Load() || hidden() || runtime.GOOS == "windows" {
 				w.WriteHeader(409)
 				return
 			}
 			guardFailure.set("")
 			replacing.Store(true)
+			if hidden() {
+				replacing.Store(false)
+			}
 		case "/restore":
 			// Recovery must remain available after losing the shortcut, a
 			// failed heartbeat, or a restore in another settings window.
@@ -220,15 +240,12 @@ func handler(origin, token string) http.HandlerFunc {
 			}
 			buffer := borrowSheet()
 			defer returnSheet(buffer)
-			out := buffer.Sheet(r.Context(), pet, coat, action, view)
-			if out == nil {
-				w.WriteHeader(400)
-				return
-			}
-			enc := png.Encoder{CompressionLevel: png.BestSpeed}
 			w.Header().Set("Content-Type", "image/png")
-			// Stop encoding canceled previews when the client disconnects.
-			_ = enc.Encode(w, out)
+			// A disconnected client or a failed write stops subsequent strips.
+			// Only invalid views can trigger a response before streaming.
+			if err := buffer.EncodePNG(r.Context(), w, pet, coat, action, view); err == animation.ErrInvalidView {
+				w.WriteHeader(http.StatusBadRequest)
+			}
 			return
 		case "/updates/check", "/updates/download", "/updates/cancel", "/updates/reveal", "/updates/install":
 			if updates == nil {
@@ -267,6 +284,11 @@ func handler(origin, token string) http.HandlerFunc {
 		}
 		failed := audio.Failed()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"update": status, "prefs": preferences.Load(), "paused": paused.Load(), "replace": replacing.Load(), "os": runtime.GOOS, "key": hotkeyOK.Load(), "error": guardFailure.get(), "audio": failed})
+		json.NewEncoder(w).Encode(map[string]any{
+			"update": status, "prefs": preferences.Load(), "os": runtime.GOOS,
+			"paused": paused.Load(), "focusMinutes": pauseMinutes(), "excluded": ruleHidden.Load(),
+			"replace": replacing.Load(), "key": hotkeyOK.Load(),
+			"error": guardFailure.get(), "audio": failed,
+		})
 	}
 }

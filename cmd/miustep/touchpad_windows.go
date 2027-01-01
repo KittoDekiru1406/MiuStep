@@ -38,7 +38,7 @@ func observeTouchpad(events *pointerEvents) (func(), bool) {
 		thread, _, _ := kernel.NewProc("GetCurrentThreadId").Call()
 		module, _, _ := kernel.NewProc("GetModuleHandleW").Call(0)
 		callback := syscall.NewCallback(func(code int32, kind uintptr, event *mouseEvent) uintptr {
-			if code == 0 && kind != 0x200 && event != nil && !paused.Load() {
+			if code == 0 && kind != 0x200 && event != nil && !hidden() {
 				events.observe(uint32(kind), event.data, event.at)
 			}
 			result, _, _ := next.Call(0, uintptr(code), kind, uintptr(unsafe.Pointer(event)))

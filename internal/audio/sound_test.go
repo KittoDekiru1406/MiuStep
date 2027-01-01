@@ -114,3 +114,71 @@ func TestCatSyllables(t *testing.T) {
 		}
 	}
 }
+
+func TestDesktopClipCache(t *testing.T) {
+	var clips clipCache
+	tap := cue{"tap", 50}
+	first := wave(tap.kind, tap.volume)
+	clips.remember(tap, first)
+	for _, name := range []string{"dash", "meow", "stride"} {
+		clips.remember(cue{name, 50}, wave(name, 50))
+	}
+	if b := clips.lookup(tap); len(b) == 0 || &b[0] != &first[0] || !bytes.Equal(b, Sample("tap", 50)) {
+		t.Fatal("missed identical cue")
+	}
+	louder := cue{"tap", 90}
+	if clips.lookup(louder) != nil {
+		t.Fatal("reused wrong gain")
+	}
+	clips.remember(louder, wave(louder.kind, louder.volume))
+	if clips.lookup(tap) != nil || !bytes.Equal(clips.lookup(louder), Sample("tap", 90)) {
+		t.Fatal("old gain retained")
+	}
+	clips.remember(cue{"drop", 50}, wave("drop", 50))
+	if clips.lookup(cue{"dash", 50}) != nil || clips.lookup(louder) == nil {
+		t.Fatal("wrong eviction order")
+	}
+	audio.Lock()
+	audio.clips = clips
+	audio.Unlock()
+	Silence()
+	audio.Lock()
+	defer audio.Unlock()
+	for _, clip := range audio.clips {
+		if clip.data != nil {
+			t.Fatal("mute retained PCM")
+		}
+	}
+}
+
+func BenchmarkDesktopClips(b *testing.B) {
+	for _, cached := range []bool{false, true} {
+		name := "synthesize"
+		if cached {
+			name = "reuse"
+		}
+		b.Run(name, func(b *testing.B) {
+			sequence := [...]cue{{"tap", 50}, {"stride", 30}, {"dash", 30}, {"meow", 60}}
+			var clips clipCache
+			for _, c := range sequence {
+				clips.remember(c, wave(c.kind, c.volume))
+			}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				c := sequence[i%len(sequence)]
+				if cached {
+					data := clips.lookup(c)
+					if data == nil {
+						b.Fatal(c)
+					}
+					clips.remember(c, data)
+				} else {
+					if len(wave(c.kind, c.volume)) == 0 {
+						b.Fatal(c)
+					}
+				}
+			}
+		})
+	}
+}

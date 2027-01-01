@@ -10,10 +10,45 @@ import (
 	"miustep/internal/animation"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
 	"unsafe"
 )
 
+func foreground(name, full bool) (string, bool) {
+	var b [512]C.char
+	var dest *C.char
+	if name {
+		dest = &b[0]
+	}
+	var check C.int
+	if full {
+		check = 1
+	}
+	active := C.active_app(dest, C.int(len(b)), check)
+	return C.GoString(&b[0]), active != 0
+}
+func onBattery() bool {
+	return discharging("/sys/class/power_supply")
+}
+
+// Peripherals can discharge while the computer is plugged in.
+func discharging(root string) bool {
+	names, _ := filepath.Glob(filepath.Join(root, "*", "status"))
+	for _, name := range names {
+		b, err := os.ReadFile(name)
+		if err == nil && strings.TrimSpace(string(b)) == "Discharging" {
+			dir := filepath.Dir(name)
+			kind, _ := os.ReadFile(filepath.Join(dir, "type"))
+			scope, _ := os.ReadFile(filepath.Join(dir, "scope"))
+			if strings.TrimSpace(string(kind)) == "Battery" && strings.TrimSpace(string(scope)) != "Device" {
+				return true
+			}
+		}
+	}
+	return false
+}
 func hidePointer() bool { return C.hide_pointer() != 0 }
 func restorePointer()   { C.restore_pointer() }
 func unsupported(reason string) {
@@ -41,10 +76,27 @@ func run() {
 	fmt.Fprintln(os.Stderr, "MiuStep • Ctrl+C to exit")
 	var e engine
 	var p C.Sample
-	tick := time.NewTicker(time.Second / 60)
+	tick := time.NewTicker(desktopTick)
 	defer tick.Stop()
-	for range tick.C {
-		if quitting.Load() || *stop > 0 && time.Since(start) >= *stop && paused.Load() {
+	for {
+		var status C.int
+		// Always use the active loop while a guard is armed or shutting down.
+		sleeping := visible && !hidden() && !replacing.Load() && guard.pipe == nil &&
+			e.idle > napAfter && !e.paint.IsZero() && e.lastPrefs == preferences.Load()
+		if sleeping {
+			tick.Stop()
+			status = C.poll_sleeping(&p)
+			tick.Reset(desktopTick)
+		} else if visible {
+			<-tick.C
+		} else {
+			C.wait_hidden()
+		}
+		if quitting.Load() {
+			return
+		}
+		if *stop > 0 && time.Since(start) >= *stop && !visible {
+			e.timing.report(e.frames)
 			return
 		}
 		s := preferences.Load()
@@ -52,18 +104,33 @@ func run() {
 			key = s.Shortcut
 			hotkeyOK.Store(C.bind_key(C.int(key[0])) != 0)
 		}
-		status := C.pet_poll(&p)
+		var sample C.int
+		if visible {
+			sample = 1
+		}
+		if !sleeping {
+			status = C.pet_poll(&p, sample)
+		}
+		e.paced = sleeping
+		if p.exposed != 0 {
+			e.invalidate()
+		}
 		if status == 2 {
 			pause(!paused.Load())
 		}
 		if status < 0 {
 			return
 		}
-		if visible == paused.Load() {
+		e.rules.check(s)
+		if visible == hidden() {
 			visible = !visible
+			e.invalidate()
 			if visible {
+				tick.Reset(desktopTick)
 				C.pet_visible(1)
 			} else {
+				guard.beat(false)
+				tick.Stop()
 				C.pet_visible(0)
 			}
 		}
@@ -85,7 +152,12 @@ func run() {
 			return
 		}
 		if data != nil {
-			C.pet_draw(unsafe.Pointer(&data[0]), C.int(e.x), C.int(e.y))
+			var pixels unsafe.Pointer
+			if !e.moveOnly {
+				pixels = unsafe.Pointer(&data[0])
+			}
+			C.pet_draw(pixels, C.int(e.x), C.int(e.y))
+			e.submitted()
 		}
 	}
 }

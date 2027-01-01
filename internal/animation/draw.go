@@ -29,11 +29,15 @@ func (mem *scratch) render(buf []byte, n int, c pose, palette int, joints *boneM
 		mem.skin = make([]surface, pixels)
 	}
 	if len(mem.mask) < n*n {
+		mem.inkRows = make([]span, n)
 		mem.mask = make([]byte, n*n)
 		mem.coverage = make([]float64, n)
 		mem.rows = make([]row, n*samples)
 	}
-	clear(mem.skin[:pixels])
+	if len(mem.spans) < n*aa {
+		mem.spans = make([]span, n*aa)
+	}
+	clear(mem.inkRows[:n])
 	t, g, q := c.t, c.gait, c.phase
 	idle := t - c.last
 	sit := c.settle
@@ -91,7 +95,7 @@ func (mem *scratch) render(buf []byte, n int, c pose, palette int, joints *boneM
 		camera.origin = camera.down.mul(-3 * flop)
 	}
 	scale := r * modelScale
-	world := scene{mem.skin[:pixels], n * aa, aa, scale * float64(aa), camera}
+	world := scene{mem.skin[:pixels], n * aa, aa, scale * float64(aa), camera, mem.spans[:n*aa]}
 	if pet == Storm {
 		world.storm(p, c, palette, joints, scale, g, sit, down, tuck)
 		return

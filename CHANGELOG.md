@@ -1,6 +1,19 @@
 # Changelog
 
-[Download the 0.13.0 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) for macOS, Windows or Linux X11. Versions before 0.12.2 were local builds.
+[Download the 0.14.0 pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.14.0) for macOS, Windows or Linux X11. Versions before 0.12.2 were local builds.
+
+## 0.14.0
+
+Public pre-release. Use **Settings → General → Updates** in 0.13.0. Mac previews require manual installation.
+
+- Reduce work per frame when using a translucent pet.
+- Reuse eight full-resolution frames while the pet sleeps. Movement, clicks and scrolling still wake the pet immediately.
+- Choose Auto power, Smooth, Balanced or Battery saver. Keep the pet moving with the pointer between poses and respond immediately to a sharp turn or a click.
+- Pause for a set time, hide the pet in full screen or exclude selected apps. The system pointer stays on when the pet returns.
+- Check CPU, memory, pose rate and the time between updates in General → Live performance.
+- Adjust voice, tap and movement levels separately. Reuse the last four sounds at their selected volumes, play from memory on macOS and stream to aplay on Linux.
+- Reduce drawing work without reducing image resolution. Send fewer unchanged samples to the animation engine while the pet sleeps on X11.
+- Reuse the Windows overlay bitmap when only the position changes and handle queued mouse input in batches on 64-bit systems.
 
 ## 0.13.0
 

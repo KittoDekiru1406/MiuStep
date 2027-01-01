@@ -37,6 +37,12 @@ jobs:
           cmp dist/MiuStep-source.zip dist/check/MiuStep/dist/MiuStep-source.zip
       - run: go test -p 2 ./...
       - run: go vet -p 2 ./...
+      - name: Record portable renderer timings
+        run: go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkCursor$' -benchtime=120x -count=3 -benchmem ./internal/animation
+      - name: Compare pose budgets with identical 60 Hz and 120 Hz input
+        run: go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkPacedMotion$' -benchtime=600x -count=2 -benchmem ./cmd/miustep
+      - name: Measure cold preview memory and encoding time
+        run: go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkPreviewPNG$' -benchtime=1x -count=3 -benchmem ./internal/animation
       - if: runner.os == 'macOS'
         run: ./packaging/mac.sh
       - if: runner.os == 'Linux'

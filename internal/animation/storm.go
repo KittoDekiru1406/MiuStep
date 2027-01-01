@@ -29,15 +29,17 @@ func (s *scene) block(a axes, w, h, d float64, col paint) {
 		t, half := s.scale, float64(s.size)/2-.5
 		x, y := half+t*center.x, half+t*center.y
 		dx, dy := t*(math.Abs(u.x)+math.Abs(b.x)), t*(math.Abs(u.y)+math.Abs(b.y))
+		x0, x1 := max(0, int(x-dx)), min(s.size, int(x+dx)+1)
 		for j := max(0, int(y-dy)); j < min(s.size, int(y+dy)+1); j++ {
-			for i := max(0, int(x-dx)); i < min(s.size, int(x+dx)+1); i++ {
+			row := s.scanline(j, x0, x1)
+			for i := x0; i < x1; i++ {
 				px, py := (float64(i)-x)/t, (float64(j)-y)/t
 				r, q := (px*b.y-py*b.x)/det, (py*u.x-px*u.y)/det
 				if math.Abs(r) > 1 || math.Abs(q) > 1 {
 					continue
 				}
 				z := center.z + u.z*r + b.z*q
-				prev := &s.skin[j*s.size+i]
+				prev := &row[i]
 				if prev.alpha == 0 || z > float64(prev.z) {
 					prev.merge(z, 0, 0, light, 1, col)
 				}

@@ -3,12 +3,28 @@ package animation
 import (
 	"bytes"
 	"context"
+	"image"
 	"testing"
 )
 
+// Inspect a single uncompressed preview without copying its pixels.
+func (b *SheetBuffer) still(ctx context.Context, pet Species, coat int, action string, v View) *image.NRGBA {
+	var result *image.NRGBA
+	err := b.strips(ctx, pet, coat, action, v, func(strip *image.NRGBA, rows int) error {
+		if rows == 1 {
+			result = strip
+		}
+		return nil
+	})
+	if err != nil {
+		return nil
+	}
+	return result
+}
+
 func TestPortraitCamera(t *testing.T) {
 	for _, v := range []View{{Angle: -1}, {Angle: 360}, {Portrait: true, Frame: 37}, {Draft: true}} {
-		if new(SheetBuffer).Sheet(context.Background(), Bobtail, 0, "idle", v) != nil {
+		if new(SheetBuffer).still(context.Background(), Bobtail, 0, "idle", v) != nil {
 			t.Fatal("unbounded preview", v)
 		}
 	}
@@ -36,9 +52,9 @@ func TestPortraitCamera(t *testing.T) {
 		}
 	}
 	v := View{Portrait: true, Frame: 1}
-	a := new(SheetBuffer).Sheet(context.Background(), Golden, 0, "idle", v)
+	a := new(SheetBuffer).still(context.Background(), Golden, 0, "idle", v)
 	v.Angle = 180
-	b := new(SheetBuffer).Sheet(context.Background(), Golden, 0, "idle", v)
+	b := new(SheetBuffer).still(context.Background(), Golden, 0, "idle", v)
 	if a.Rect.Dx() != 960 || bytes.Equal(a.Pix, b.Pix) {
 		t.Fatal("camera did not rotate")
 	}
@@ -90,9 +106,9 @@ func TestPortraitConnected(t *testing.T) {
 func TestReuseSheetBuffer(t *testing.T) {
 	var bank SheetBuffer
 	ctx := context.Background()
-	bank.Sheet(ctx, Golden, 0, "idle", View{Still: true})
-	reused := bank.Sheet(ctx, Rabbit, 0, "sleep", View{Still: true})
-	fresh := new(SheetBuffer).Sheet(ctx, Rabbit, 0, "sleep", View{Still: true})
+	bank.still(ctx, Golden, 0, "idle", View{Still: true})
+	reused := bank.still(ctx, Rabbit, 0, "sleep", View{Still: true})
+	fresh := new(SheetBuffer).still(ctx, Rabbit, 0, "sleep", View{Still: true})
 	if !bytes.Equal(reused.Pix, fresh.Pix) {
 		t.Fatal("stale image after selection")
 	}
@@ -101,11 +117,11 @@ func TestReuseSheetBuffer(t *testing.T) {
 func TestPortraitMemory(t *testing.T) {
 	var b SheetBuffer
 	ctx := context.Background()
-	if b.Sheet(ctx, Shiba, 0, "idle", View{Portrait: true}) != nil || len(b.pixels) != 0 {
+	if b.still(ctx, Shiba, 0, "idle", View{Portrait: true}) != nil || len(b.pixels) != 0 {
 		t.Fatal("unexpected home animation allocation")
 	}
 	v := View{Portrait: true, Frame: 1}
-	still := b.Sheet(ctx, Shiba, 0, "idle", v)
+	still := b.still(ctx, Shiba, 0, "idle", v)
 	if still == nil || !b.Large() || len(b.frame) != 0 || cap(b.pixels) != 960*960*4 {
 		t.Fatal("home must borrow a single, expiring image")
 	}
@@ -114,12 +130,12 @@ func TestPortraitMemory(t *testing.T) {
 	// switch and a drag. The result must not inherit pixels from the old pet.
 	v.Angle = 172
 	v.Draft = true
-	draft := b.Sheet(ctx, Bobtail, 0, "idle", v)
+	draft := b.still(ctx, Bobtail, 0, "idle", v)
 	if draft.Rect.Dx() != 640 {
 		t.Fatal("draft size")
 	}
 	v.Draft = false
-	final := b.Sheet(ctx, Bobtail, 0, "idle", v)
+	final := b.still(ctx, Bobtail, 0, "idle", v)
 	if &b.work.skin[0] != first || final.Rect.Dx() != 960 {
 		t.Fatal("lost depth reuse or resolution")
 	}

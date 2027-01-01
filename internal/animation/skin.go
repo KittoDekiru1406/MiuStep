@@ -11,7 +11,7 @@ type skeleton struct {
 	sit, nap, tuck, doze, stretch, hold, strike, phase, gait, ground, voice float64
 }
 
-func (r skeleton) calico(p, h vec, base paint) paint {
+func (r *scanPlane) calico(h vec, x, depth float64, base paint) paint {
 	// The cream blaze tapers between the ears. Keep flank markings below
 	// the shoulder even when the seated spine is nearly vertical.
 	if h.dot(h) < 565 && h.y < 18 {
@@ -24,12 +24,17 @@ func (r skeleton) calico(p, h vec, base paint) paint {
 		weight := sat((math.Abs(h.x)-edge)*.75) * sat((bottom-h.y)*.69) * sat((h.z+7)*.25)
 		return blendPaint(base, shade, weight)
 	}
-	b := r.body.local(p.sub(r.hip))
-	if b.y < -17 || b.y > 10 {
+	// The flank markings depend on just the vertical and depth axes.
+	y := r.origin.y + r.right.y*x + r.forward.y*depth
+	if y < -17 || y > 10 {
 		return base
 	}
-	spot := (b.y+5)*(b.y+5) + .86*(b.z+5)*(b.z+5)
-	patch := blendPaint(ginger, coal, sat((spot-93+5*b.z-6*b.y)*.058))
+	z := r.origin.z + r.right.z*x + r.forward.z*depth
+	spot := (y+5)*(y+5) + .86*(z+5)*(z+5)
+	if spot >= 180 {
+		return base
+	}
+	patch := blendPaint(ginger, coal, sat((spot-93+5*z-6*y)*.058))
 	return blendPaint(base, patch, sat((180-spot)*.04))
 }
 

@@ -53,3 +53,24 @@ func TestPetCallGesture(t *testing.T) {
 		}
 	}
 }
+
+func TestSlowNapClock(t *testing.T) {
+	var a Animator
+	m := Sample(200, 300, 0, 0, 0, 0, 800, 600, 1)
+	for range 180 {
+		a.Update(m, 1./24, 96, "auto")
+	}
+	before := a.c.t
+	for range 12 {
+		if event, _ := a.Update(m, 1./6, 96, "auto"); event != "" {
+			t.Fatal("replayed sound during nap", event)
+		}
+	}
+	if d := a.c.t - before; d < 1.999 || d > 2.001 {
+		t.Fatal("breathing lost time", d)
+	}
+	m.buttons = 1
+	if cue, idle := a.Update(m, 1./6, 96, "auto"); idle != 0 || cue != "meow" || a.c.tap != tapDuration {
+		t.Fatal("missed first tap after nap", cue, idle, a.c.tap)
+	}
+}

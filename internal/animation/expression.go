@@ -30,10 +30,13 @@ func eyes(pet Species, f coat, blink float64) expression {
 func tint(a, b ink, t float64) ink {
 	return pigment(paint{a, b}, uint32(256*sat(t)))
 }
+
+// Reject body pixels before passing the complete expression to the painter.
+func eyeRegion(h vec) bool {
+	return h.z >= 10.2 && h.z <= 19.7 && h.y >= -11 && h.y <= 11
+}
+
 func (e expression) paint(h vec, base ink) ink {
-	if h.z < 10.2 || h.z > 19.7 || h.y < -11 || h.y > 11 {
-		return base
-	}
 	x := math.Abs(h.x)
 	dx := (x-e.x)*.81 - .43*(h.z-16.25)
 	if math.Abs(dx) > e.w+2 {

@@ -2,6 +2,10 @@
 
 [Install](install.md) · [Contribute](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Test log](testing.md)
 
+## 0.14.0 preview
+
+[Download 0.14.0](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.14.0). This release adds power modes, focus rules, live performance measurements and separate audio levels. Use the device matrix below to check the first interaction after sleep and the return to the system pointer when focus rules activate. Keep 0.13.0 available for rollback.
+
 ## 0.13.0 preview
 
 [Public pre-release](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) with six installers and a [signed update manifest](updates.md). The hardware checks below still apply. Keep [0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) available for manual rollback.

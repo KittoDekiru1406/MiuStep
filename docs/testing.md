@@ -1,5 +1,308 @@
 # MiuStep · Kết quả kiểm thử
 
+## 01/01/2027 · Pet ngủ và độ trong suốt
+
+Đo trên M1 Pro đang dùng pin, một luồng Go. Bản đo AppKit dùng Bobtail 96 điểm ở tỉ lệ 2× với mũi tên hệ thống, không bật âm thanh. Dùng cửa sổ trong suốt và tọa độ mô phỏng. Không mở thiết lập, đăng ký phím hoặc quan sát chuột thật. Mỗi nhóm chạy theo thứ tự cũ, mới, mới, cũ. CPU là phần trăm một lõi. Công suất là ước tính cho tiến trình từ `ri_energy_nj`. Các lượt ngắn chỉ dùng để so cùng tải, chưa đo thời lượng pin hoặc chi phí hiển thị thật.
+
+### Sau khi ngủ
+
+Ở Auto với độ hiển thị 100%, dừng rê sau 0,25 giây rồi đo từ giây 11 đến 20. Cả bốn lượt đều gửi 4 ảnh/giây. Bản mới dùng lại ảnh sau khi đủ tám khung. CPU trung bình giảm khoảng 65%, footprint trung bình tăng 0,51 MiB. Không suy ra mức giảm tương ứng cho cả máy.
+
+| Bản | CPU | Đánh thức do ngắt/s | mW | Footprint (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Cũ | 0,743% | 78,33 | 2,24 | 12,09 |
+| Mới | 0,239% | 20,46 | 0,40 | 12,61 |
+| Mới | 0,281% | 21,55 | 0,44 | 12,44 |
+| Cũ | 0,750% | 82,88 | 2,30 | 11,95 |
+
+`TestSleepCycle` so từng byte giữa chu kỳ đầu và lần phát lại cho sáu pet ở độ hiển thị 67%. Tám vùng ảnh chiếm 0,37–0,41 MiB ở 192 px và 1,36–1,50 MiB ở 368 px trong tư thế thử. `TestSleepInvalidation` đưa mẫu rê, bấm và cuộn vào sau khung vừa phát lại 1 ms trên đồng hồ giả lập, kiểm tra kết quả so với vẽ trực tiếp. Thời điểm đưa mẫu vào không phải thời gian phản hồi của màn hình. Ảnh trên 384 px vẫn dựng trực tiếp.
+
+### Khi rê ở độ hiển thị 67%
+
+Đường elip mô phỏng 120 mẫu/giây ở 192 px. Lấy trung vị ba lượt cho mỗi bản, mỗi lượt 600 mẫu. Không cấp phát heap trong vòng đo. Cột thời gian tính cả những mẫu chỉ đổi vị trí. Phép đo này chưa gồm cửa sổ hoặc hệ điều hành.
+
+| Chế độ | Tư thế/s | Thời gian trung bình mỗi mẫu cũ → mới (ms) | p95 cũ → mới (ms) |
+| --- | ---: | ---: | ---: |
+| Smooth | 120 | 0,477 → 0,368 | 0,522 → 0,421 |
+| Balanced | 60 | 0,240 → 0,183 | 0,508 → 0,395 |
+| Battery saver | 30 | 0,122 → 0,091 | 0,506 → 0,384 |
+
+```sh
+go test -p 1 -cpu 1 -run 'TestSleep|TestOpacity' -bench '^BenchmarkTranslucentMotion$/120Hz' -benchtime=600x -count=3 -benchmem ./cmd/miustep
+```
+
+Đo riêng vòng AppKit ở Battery saver, vẫn ở mức 67%. Sau một giây khởi động, đo chín giây mỗi lượt. CPU và khoảng gửi còn dao động giữa hai lượt đối chứng. Chưa đủ bằng chứng cho kết luận CPU khi rê giảm ổn định trên toàn ứng dụng. Mục tiêu dưới 10% một lõi và p95 khoảng gửi 8,33 ms ở 120 Hz vẫn chưa đạt.
+
+| Bản | CPU | Vị trí/s | Ảnh/s | Khoảng gửi p95 / p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Cũ | 11,96% | 113,5 | 30,12 | 16,78 / 21,70 |
+| Mới | 10,92% | 113,3 | 29,99 | 16,31 / 22,06 |
+| Mới | 12,21% | 114,1 | 29,99 | 16,27 / 22,74 |
+| Cũ | 12,23% | 116,1 | 30,00 | 15,00 / 20,68 |
+
+### Bộ nhớ qua nhiều lần thức và ngủ
+
+`TestEngineDay` hoàn thành 480 chu kỳ trong 68,62 giây, mỗi phút mô phỏng đều kiểm tra đã phát lại ảnh khi ngủ. Cả 284.160 mẫu của tám giờ mô phỏng đều gửi khung. Heap Go sau thu gom rác là 1.735.912 byte ở giờ đầu, sau đó 1.735.976 byte ở cả bảy mốc còn lại. Mức giữ lại cao hơn khoảng 0,50 MiB so với bản trước trong cùng bài thử. Cần chạy dài trên desktop thật để kiểm tra thêm bộ nhớ cửa sổ, thiết bị âm thanh và trình điều khiển.
+
+### Hệ điều hành
+
+Ubuntu ARM64, Xvfb có compositor trong container giới hạn 0,85 CPU và 384 MiB, màn hình 1024 × 768, Battery saver. Một lượt đo khoảng 11,18% một lõi khi rê, 2,05% khi đã ngủ, 1,79% khi giảm chuyển động và 0,39% khi ẩn. RSS 12,62–12,70 MiB. Live performance ghi 59,93 vị trí/s, 31,30 tư thế/s, 179 khoảng gửi với p95 25,60 ms và p99 28,16 ms. Kết quả phụ thuộc lịch chạy máy ảo. Chưa kiểm Linux trên phần cứng riêng.
+
+`tests/x11.sh` để con trỏ yên 11,5 giây rồi kiểm tra pet đổi vị trí trong cửa sổ kiểm 140 ms. Đã qua kiểm tra thức dậy, nút và cuộn, kéo tệp, chọn chữ, đổi cỡ, dấu bấm, tạm dừng và treo. Trên Windows x64, ARM64 và x86 mới kiểm tra tĩnh, biên dịch ứng dụng và các tệp chạy thử. Cần chạy trên Windows 10 và 11, gồm touchpad và chuyển màn hình khác DPI.
+
+## 01/01/2027 · Chiếu màu lông theo hàng và dùng lại âm thanh
+
+Đối chứng với bản đã có chỉ số Active gap. Thiết lập M1 Pro cắm sạc, một luồng Go, Bobtail 96 điểm ở tỉ lệ 2× trong thử nghiệm AppKit. Các lệnh trong [hướng dẫn đóng góp](../CONTRIBUTING.md#extended-engine-and-audio-checks) cho phép thử riêng mô phỏng và âm thanh.
+
+### Khung hình
+
+So 1.800 ảnh BGRA theo quy trình bên dưới. Các byte khớp ở cả năm cỡ. Trung vị năm lượt `BenchmarkCursor` xen kẽ, 120 mẫu mỗi cỡ, sáu nhân vật, không cấp phát heap trong đoạn đo.
+
+| Cỡ (px) | Trung bình cũ → mới (ms) | p95 cũ → mới (ms) |
+| --- | ---: | ---: |
+| 96 | 0,766 → 0,703 | 1,278 → 1,176 |
+| 144 | 0,801 → 0,721 | 1,324 → 1,189 |
+| 192 | 0,432 → 0,403 | 0,684 → 0,640 |
+| 368 | 1,466 → 1,369 | 2,270 → 2,120 |
+
+Ở đầu vào cố định 120 Hz, hai lượt 600 mẫu cho mỗi chế độ đều có p95 dưới 0,38 ms. Smooth dựng 120 tư thế/giây, Balanced 60, Battery saver 30. Đây là thời gian của Go khi chạy liên tục, chưa bao gồm gửi cửa sổ.
+
+### Âm thanh
+
+So 18 âm ở mức 0, 1, 29, 55 và 100. Cả 90 WAV giống từng byte. Đo riêng bước chuẩn bị dữ liệu của tap, stride, dash và meow lặp lại. Trung vị ba lượt 400 lần, tạo mới mất khoảng 1,02 ms mỗi lần và cấp phát một lần, trước đây chín lần. Tìm lại và đưa đoạn đã có lên đầu bộ nhớ đệm mất khoảng 13 ns, không cấp phát. Phép đo không bao gồm khởi tạo thiết bị, giải mã hoặc thời gian nghe được âm đầu tiên.
+
+### Toàn ứng dụng
+
+Đầu vào elip tổng hợp, cửa sổ AppKit trong suốt và giữ con trỏ hệ thống. Hai lượt mỗi cấu hình, 9 giây rê sau một giây khởi động, đảo thứ tự bản cũ và mới. CPU theo một lõi. Khi bật tiếng, bộ phát riêng có âm lượng đầu ra bằng 0. Mỗi lượt đó nhận 16 thông báo phát thành công, bản mới tổng hợp tiếng bước chân một lần thay vì 16 lần.
+
+| Balanced | CPU cũ | CPU mới | Khoảng gửi p95 cũ → mới (ms) |
+| --- | ---: | ---: | ---: |
+| Tắt tiếng | 18,63–18,85% | 17,10–19,19% | 15,34–16,37 → 14,64–15,13 |
+| Bật tiếng | 18,48–19,69% | 16,62–18,38% | 17,59–18,20 → 15,30–17,25 |
+
+Một lượt Battery saver mới đạt 116,8 vị trí/s và 30,03 tư thế/s. CPU 12,96% khi rê, 1,08% khi ngủ và 0,10% khi tạm ẩn. p95 khoảng gửi khi rê là 14,17 ms. CPU khi tắt tiếng dao động giữa các lượt. Cần chạy lại trên thiết bị đích để đánh giá pin, độ trễ đầu vào và nhịp hiển thị. Chưa đạt ngân sách 10% CPU khi rê và 8,33 ms mỗi khung ở 120 Hz.
+
+### Mô phỏng tám giờ
+
+`TestEngineDay` chạy 480 chu kỳ trên đồng hồ ảo trong 97,6 giây. Cả sáu nhân vật và ba chế độ vẽ đã qua 284.160 lần cập nhật với thao tác rê, nhấn, kéo, thả, cuộn và ngủ. Sau khi thu gom rác, Go giữ 1.211.648 byte ở giờ đầu và 1.211.552 byte mỗi giờ từ giờ thứ hai đến thứ tám. Không thấy xu hướng tăng trong phép đo này. Chưa chạy ứng dụng suốt tám giờ thật. Bài thử không mở cửa sổ, truy cập con trỏ, phát âm thanh hoặc đo bộ nhớ của lớp tích hợp hệ điều hành.
+
+## 01/01/2027 · Đối chứng lượt tinh chỉnh bộ vẽ và nhịp thức
+
+Các số dưới đây so với bản nguồn đã có bốn chế độ, trước khi thu hẹp vùng tô từng hàng và dùng tốc độ quay để ưu tiên tư thế. Cấu hình đo AppKit và Xvfb như mục bên dưới. Dữ liệu ngắn hạn, chưa xác nhận trên tất cả thiết bị.
+
+### Bộ vẽ
+
+So toàn bộ byte BGRA ở 64, 96, 144, 192 và 368 px. Với mỗi cỡ, dựng sáu nhân vật, 20 mục trong `Actions` tại các pha 0,16, 0,59 và 0,81. Cả 1.800 ảnh trùng khớp. Kiểm tra này dùng tư thế cố định, không so thời điểm đổi tư thế. `TestEllipsoidScanlines` kiểm tra việc cắt vùng tô với phép tính độc lập trên toàn khung.
+
+```sh
+go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkCursor$' -benchtime=120x -count=5 -benchmem ./internal/animation
+```
+
+Trung vị của năm lượt trên M1 Pro, không cấp phát heap trong đoạn đo.
+
+| Cỡ (px) | Trung bình cũ → mới (ms) | p95 cũ → mới (ms) |
+| --- | ---: | ---: |
+| 96 | 0,834 → 0,767 | 1,333 → 1,293 |
+| 144 | 0,860 → 0,790 | 1,371 → 1,301 |
+| 192 | 0,464 → 0,431 | 0,711 → 0,681 |
+| 368 | 1,603 → 1,472 | 2,401 → 2,309 |
+
+Đầu vào cố định 120 Hz trong `BenchmarkPacedMotion` cho 120, 60 và 30 tư thế/giây ở Smooth, Balanced và Battery saver. Vẫn trả 120 vị trí/giây ở cả ba chế độ. Qua hai lượt 600 mẫu mỗi chế độ, p95 xử lý dưới 0,40 ms. Các số này loại chi phí điều phối và cửa sổ.
+
+### AppKit trên M1 Pro cắm điện
+
+Bốn lượt Balanced theo thứ tự cũ, mới, mới, cũ. Mỗi lượt đo 9 giây rê sau một giây khởi động. Đầu vào tổng hợp, cửa sổ trong suốt, không tiếng, không thay con trỏ. CPU tính theo một lõi. Khoảng gửi lấy mốc sau lệnh cập nhật lớp ảnh trong bản đo riêng.
+
+| Bản | CPU | Vị trí/s | Tư thế/s | Khoảng gửi p95 / p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Cũ | 18,91% | 115,8 | 64,87 | 15,98 / 20,48 |
+| Mới | 17,19% | 116,1 | 60,01 | 14,76 / 21,44 |
+| Mới | 16,57% | 117,2 | 60,00 | 14,16 / 19,26 |
+| Cũ | 17,97% | 114,4 | 63,97 | 15,62 / 21,47 |
+
+Một lượt Battery saver dùng 12,14% khi rê, 0,84% khi ngủ và 0,11% khi tạm ẩn. Khi rê có 116,1 vị trí/s, 30,01 tư thế/s và p95 khoảng gửi 15,03 ms. Footprint trong cả năm lượt rê là 12,2–12,5 MiB, RSS khoảng 69 MiB. Các bản đo này dùng dấu thời gian bên ngoài trước khi thêm chỉ số Active gap vào giao diện. Chưa đạt dưới 10% khi rê hay p95 khoảng gửi 8,33 ms. Cần đo thời gian hiển thị vật lý và tiêu thụ pin riêng.
+
+Sau khi thêm Live performance, dùng hai lượt 3 giây riêng, cùng một màn hình với giới hạn yêu cầu từ AppKit lần lượt là 120 và 60 Hz. Đối chiếu số liệu ứng dụng với mốc ghi độc lập ngay sau lệnh cập nhật CALayer, trước khi trả về Go. Cả hai đều đo đường gửi trong tiến trình. Đây là phép kiểm bộ đo, chưa phải thử nghiệm hai màn hình vật lý.
+
+| Giới hạn yêu cầu | Số khoảng | Live performance p95 / p99 (ms) | Mốc AppKit p95 / p99 (ms) |
+| --- | ---: | ---: | ---: |
+| 120 Hz | 352 | 13,57 / 19,29 | 13,33 / 19,29 |
+| 60 Hz | 179 | 27,12 / 32,02 | 27,12 / 32,02 |
+
+### X11 trên Ubuntu 24.04 ARM64 ảo
+
+Auto dùng Smooth. Hai lượt mỗi bản theo thứ tự mới, cũ, cũ, mới. CPU khi rê từ 25,77–26,91% xuống 21,67–22,95%, khi ngủ từ 5,23–5,93% xuống 3,40–3,51%. Số lần tiến trình được lập lịch khi ngủ giảm từ 640–741 xuống 161–179 mỗi giây. RSS khi rê tăng từ 11,55 lên 12,62 MiB. Khi tạm ẩn, CPU bản mới dao động 0,14–0,44%. Một lượt Battery saver dùng 15,59% khi rê. Chưa đủ bằng chứng để kết luận về máy thật.
+
+Kiểm tra bằng `MIU_TEST_FILES=1 bash tests/x11.sh` với đường dẫn tệp thực thi làm đối số. Ở mốc này, bài thử gồm ngủ 7,5 giây, rê một lần và kiểm tra cửa sổ dịch chuyển sau khoảng 140 ms. Đây là giới hạn phát hiện lỗi, không phải độ trễ điển hình. Đã gửi bốn âm qua stdin đến aplay thật với đầu ra ALSA null. Chưa kiểm tiếng qua loa.
+
+## 01/01/2027 · Hiệu năng và tập trung trong bản nguồn
+
+### Nhịp mô phỏng cố định
+
+Chạy trên M1 Pro với một luồng Go. Cùng quỹ đạo elip, Bobtail 96 điểm ở tỉ lệ 2×, không bật âm thanh. Mỗi lượt khởi động một giây mô phỏng trước khi tính 600 mẫu, đo hai lượt. Mỗi mẫu phải trả một vị trí. p95 và p99 chỉ tính xử lý mô phỏng và ảnh trong Go. Các giá trị dưới đây lấy lượt có p95 cao hơn ở từng chế độ tại 120 Hz.
+
+```sh
+go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkPacedMotion$' -benchtime=600x -count=2 -benchmem ./cmd/miustep
+```
+
+| Chế độ | Tư thế mới/s | Xử lý trung bình (ms) | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Smooth | 120,0 | 0,452 | 0,508 | 0,518 |
+| Balanced | 65,4 | 0,256 | 0,525 | 0,545 |
+| Battery saver | 38,4 | 0,149 | 0,513 | 0,551 |
+
+Sau khởi động, cả ba chế độ ở 60 và 120 Hz đều cho 0 B cấp phát heap mỗi mẫu trong phép đo này. Đổi hướng được ưu tiên nên số tư thế có thể vượt mức khi rê đều. Dùng `TestContactAtEveryDeadline` để so từng khung nhận bấm và cuộn của cả sáu nhân vật với ảnh dựng mới ở cùng thời điểm.
+
+### Đường hiển thị AppKit
+
+M1 Pro cắm sạc, cùng cỡ và quỹ đạo, cửa sổ trong suốt để tránh chiếm màn hình. Kiểm biên và căn từng vị trí lớp ảnh. Không bật thay con trỏ, không chạy menu, phím tắt hoặc máy chủ thiết lập. So một lượt bản trước khi tách nhịp với một lượt mỗi chế độ trong bản cuối. Mỗi đoạn rê dài 9 giây, sau 1 giây khởi động. CPU tính theo một lõi. Công suất là ước lượng của hệ thống cho tiến trình, chưa đo điện toàn máy hay thời lượng pin.
+
+| Khi rê | CPU | mW | Vị trí/s | Tư thế/s | p95 gửi (ms) | p95 xử lý và gửi (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Đối chứng | 26,89% | 88,09 | 117,5 | 117,6 | 14,36 | 5,33 |
+| Balanced | 16,72% | 70,31 | 113,8 | 63,8 | 16,60 | 5,63 |
+| Battery saver | 14,58% | 35,20 | 117,2 | 37,3 | 14,36 | 4,85 |
+
+Khoảng gửi p99 của Balanced và Battery saver là 23,69 và 19,88 ms. Xử lý p99 tương ứng 11,79 và 7,67 ms. Khoảng giữa hai lần gửi gồm cả chờ nhịp AppKit. Chưa đo thời điểm điểm ảnh xuất hiện trên màn hình. Chưa đạt mục tiêu CPU dưới 10% khi rê hay p95 khoảng khung trong 8,33 ms ở 120 Hz. Auto khi cắm điện dùng Smooth, không áp dụng mức tiết kiệm trong bảng.
+
+Khi ngủ, hạ từ 6 xuống 4 tư thế/giây khi có bộ đánh thức bằng di chuyển. CPU đối chứng 1,19%, Balanced 0,88%. Khi tạm ẩn, Balanced dùng 0,07% và dừng gửi ảnh. Khi rê, footprint của Balanced là 12,28 MiB, RSS là 65,91 MiB. RSS gồm cả trang chia sẻ. Cửa sổ thiết lập và các tiến trình trình duyệt cần đo riêng.
+
+Lượt Balanced bật cả âm tương tác và âm di chuyển, đặt riêng âm lượng AVAudioPlayer bằng 0 trong bản đo. Khi rê, CPU là 19,64%, footprint 15,20 MiB, p95 khoảng gửi 17,89 ms. Thử riêng 12 lần phát PCM im lặng gồm phát hết, hủy trước khi phát và hủy sau khi bắt đầu. Đã thử từ chối dữ liệu lỗi. Phép thử không đánh giá bằng tai hoặc đo độ trễ ra loa.
+
+### Ubuntu 24.04 ARM64, Xvfb và xcompmgr
+
+Máy ảo giới hạn 0,85 lõi và 384 MiB. Lượt cuối chạy theo thứ tự Battery saver, Auto không báo pin và Battery saver. Đo CPU tiến trình từ thời gian được lập lịch, RSS từ statm. Mỗi lượt rê 3 giây, ngủ 2 giây và tạm ẩn 2 giây. Số đo ngắn chịu ảnh hưởng của bộ lập lịch máy ảo.
+
+| Chế độ | Rê | Ngủ | Tạm ẩn | p95 khoảng gửi khi hoạt động | p95 xử lý |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Battery saver, lượt 1 | 15,16% | 5,58% | 0,18% | 25,31 ms | 6,65 ms |
+| Auto, dùng Smooth | 26,89% | 5,47% | 0,15% | 25,07 ms | 8,37 ms |
+| Battery saver, lượt 2 | 14,63% | 4,63% | 0,25% | 24,66 ms | 6,73 ms |
+
+RSS khi rê khoảng 12,6 MiB. Hai lượt đối chứng trước đó dùng 23,78–24,06% khi rê và 0,65–0,79% khi tạm ẩn. Chưa thấy cải thiện CPU khi rê ở Auto trên X11. Chưa đạt p95 khoảng khung 16,67 ms hay CPU dưới 1% khi ngủ ở môi trường này.
+
+Dùng Xvfb riêng để thử các nút và cuộn giữa hai lần vẽ, kiểm tra thuộc tính tên lớp và toàn màn hình, hẹn ẩn khi đang thay con trỏ, tâm dấu chân khi đổi cỡ, kéo tệp, chọn chữ, đổi cỡ vùng, tiến trình chính treo, thoát bất thường và mất compositor. Kiểm đường truyền WAV đến stdin bằng trình nhận thử. Chưa kiểm loa Linux. GNOME và KDE Wayland chỉ kiểm việc từ chối khởi động lớp X11.
+
+### Chức năng và giới hạn
+
+Bản thử Universal ký ad hoc chiếm khoảng 16 MiB trên đĩa. Kích thước mã thực thi theo kiến trúc lần lượt là 7,28 MiB trên Mac ARM64 và 8,02 MiB trên Mac Intel. Tệp Windows x64 8,12 MiB, ARM64 7,33 MiB và x86 8,02 MiB. Đây là số đo tệp trước khi tạo bộ cài.
+
+- Trình duyệt Chrome không giao diện dùng hồ sơ tạm và máy chủ thiết lập thật. Kiểm tra bốn chế độ, lưu cấu hình, hẹn giờ và tiếp tục, âm lượng nhóm, số liệu khi mở bảng, đủ 18 nút động tác, đổi ngôn ngữ và khôi phục mặc định. Mô phỏng 20 vòng ẩn và hiện khi đang xem một khung xương. Rút ngắn bộ hẹn giờ giải phóng ảnh trong kiểm thử. Chưa đo riêng bộ nhớ WebKit qua 20 lần thay pet.
+- AppKit dùng đầu vào tổng hợp. Kiểm tâm dấu ở ba kiểu và hai cỡ, ẩn, hiện, thức dậy và nhịp dự phòng. Không yêu cầu ẩn con trỏ thật của máy đang làm việc. Cần kiểm lại trên cả pin và nguồn điện, màn hình 60/120 Hz, nhiều màn hình và Mac Intel.
+- Windows x64, ARM64, x86 đã chạy vet và biên dịch chéo. Kiểm dữ liệu mẫu Raw Input 64 bit trên máy phát triển. Chưa chạy Windows 10/11, chưa xác nhận chuột 1.000 Hz, touchpad, chuyển DPI, toàn màn hình và khôi phục sau khi Explorer khởi động lại. Tiếp tục để mũi tên hệ thống hiện trên Windows.
+- Khi kiểm trên máy đích, so các chế độ với cùng pet, cỡ ảnh, màn hình và đường rê. Chạy hai lượt tắt và bật tiếng. Ghi CPU, RSS, p95 và p99 bằng `-duration` kết hợp công cụ của hệ điều hành. Tách trường hợp có và không có cửa sổ thiết lập. Kiểm đường thoát trước khi thử thay con trỏ. Chạy thêm phiên 8 giờ để đánh giá rò rỉ. Các phép đo ngắn chưa đủ cho kết luận dùng cả ngày.
+
+## 01/01/2027 · Bộ vẽ và ảnh xem trước
+
+Đối chứng là phiên bản cục bộ sau lần giảm số khung tĩnh trùng nhau. Cả hai dùng cùng chất lượng khử răng cưa, độ phân giải và số khung. [Cách đo lại](../CONTRIBUTING.md#measure-a-performance-change).
+
+### Bộ nhớ và thời gian tạo PNG
+
+Trên M1 Pro, mỗi tiến trình thử tạo một ảnh Bobtail với bộ đệm mới, ghi vào bộ đếm byte. Ba lượt xen kẽ cho mỗi phiên bản, lấy trung vị. Đo thời gian từ lúc bắt đầu dựng tới khi ghi xong PNG. Bộ nhớ đỉnh là peak memory footprint của tiến trình thử do `/usr/bin/time -l` báo. Không gồm máy chủ HTTP, WebView hay lớp con trỏ.
+
+| Ảnh | Trước (ms) | Sau (ms) | Đỉnh trước (MiB) | Đỉnh sau (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Chân dung 960 px | 32,8 | 18,4 | 26,4 | 20,3 |
+| Đi bộ, 60 khung | 317 | 171 | 42,0 | 12,6 |
+| Đứng yên, 120 khung | 435 | 238 | 54,1 | 11,0 |
+| Rê và kéo, 240 khung | 617 | 325 | 67,0 | 10,5 |
+
+Với 240 khung, vùng ảnh NRGBA phía máy chủ giảm từ 60 xuống 4 MiB, tổng cấp phát từ 63,2 xuống 7,1 MiB. Trình duyệt vẫn cần giải mã đủ 4.096 × 3.840 điểm ảnh. Dùng bộ lọc PNG cố định làm kích thước tệp thay đổi theo cảnh. Chân dung tăng từ 116.924 lên 124.875 byte, ảnh 240 khung giảm từ 4.649.225 xuống 4.346.366 byte. So sánh sau giải mã khớp từng byte ở sáu trường hợp gồm ảnh nhỏ, chân dung, đi bộ, lăn có xương, đứng yên và rê kéo.
+
+Trên Ubuntu ARM64 ảo giới hạn 0,85 lõi và 384 MiB, trung bình hai lượt mỗi bản cho 240 khung là 809 xuống 458 ms. RSS đỉnh từ 69,4 xuống 13,3 MiB theo GNU time. Chỉ so sánh trước và sau trong cùng hệ điều hành vì RSS và footprint có cách tính khác nhau.
+
+### Chi phí vẽ con trỏ
+
+Trên M1 Pro, mỗi lượt gồm 120 khung mỗi cỡ, sáu nhân vật, một luồng Go, năm lượt xen kẽ mỗi bản. Bảng ghi trung vị của thời gian trung bình từng lượt và trung vị của p95 từng lượt. Không có cấp phát heap mỗi khung sau khi làm nóng. So 1.800 khung BGRA ở năm kích thước cho kết quả khớp từng byte.
+
+| Cỡ | Trước (ms) | Sau (ms) | p95 trước (ms) | p95 sau (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 96 px | 0,886 | 0,858 | 1,351 | 1,377 |
+| 144 px | 0,923 | 0,875 | 1,411 | 1,412 |
+| 192 px | 0,513 | 0,476 | 0,760 | 0,723 |
+| 368 px | 1,793 | 1,637 | 2,570 | 2,511 |
+
+Trung bình mỗi lượt giảm khoảng 3–9%. P95 ở 96 và 144 px chưa cải thiện. Đo riêng bộ vẽ không đủ để kết luận về độ trễ từ lúc bấm đến khi màn hình hiển thị.
+
+### Đối chiếu khi đang chạy
+
+M1 Pro cắm sạc, Bobtail 96 điểm, âm thanh tắt, giữ mũi tên hệ thống. Dùng bộ đo AppKit ẩn và đầu vào mô phỏng mô tả ở mục macOS bên dưới. Ba lượt mỗi bản theo thứ tự cũ, mới, mới, cũ, cũ, mới. Lấy trung vị trong 9 giây rê và 4,5 giây đứng yên mỗi lượt.
+
+| Trạng thái | CPU một lõi | Công suất tiến trình (mW) | Khung gửi/giây | Khoảng khung p95 (ms) | Xử lý p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rê, cũ | 27,89% | 96,95 | 116,9 | 14,47 | 6,13 |
+| Rê, mới | 28,92% | 81,63 | 116,7 | 15,36 | 6,66 |
+| Đứng yên, cũ | 6,33% | 16,13 | 23,8 | 50,33 | 7,59 |
+| Đứng yên, mới | 6,97% | 12,97 | 23,8 | 51,64 | 10,38 |
+
+CPU lúc rê dao động 25,97–28,93% ở bản cũ và 28,66–28,94% ở bản mới. Footprint trung vị khi rê là 12,53 và 12,24 MiB. Số đo công suất do hệ thống ước tính giảm, nhưng CPU và khoảng khung p95 tăng. Chưa thể kết luận tiết kiệm pin, giảm CPU khi chạy nền hay đạt đều 120 Hz. Cần tách chi phí chờ lịch hệ thống, gọi AppKit và hiển thị thật trước khi thay đổi tần số cập nhật.
+
+Ubuntu 24.04 ARM64 trong Xvfb, cùng giới hạn trên, hai lượt mỗi bản theo thứ tự mới, cũ, cũ, mới. Khi di chuyển, p95 xử lý khung giảm từ 7,76–8,32 xuống 7,00–7,68 ms. Khoảng cách khung p95 vẫn dao động từ 24,19 tới 32,68 ms so với 25,25–25,99 ms trước đó. CPU khi di chuyển từ 19,6–21,1% sang 18,7–24,6% một lõi, RSS từ 11,57 lên 12,57 MiB. Chưa có bằng chứng giảm CPU toàn ứng dụng trên X11 hay đạt 60 Hz ổn định trong máy ảo. Đã qua kiểm tra bấm và cuộn giữa hai khung, kéo tệp, chọn chữ, đổi cỡ vùng làm việc, điểm bấm, tạm ẩn và phục hồi khi treo.
+
+Chrome headless đã qua thử thay pet nhanh, xoay, xem từng khung, đổi hướng, phát lại và kiểm luồng phục hồi mô phỏng. Bài thử dùng máy chủ thiết lập riêng, không đăng ký phím tắt hay lấy đầu vào của desktop. Trên Windows x86, x64 và ARM64 đã chạy `go vet` và biên dịch chéo ứng dụng cùng hai tệp kiểm thử. Chưa có số đo trên Windows 10, Windows 11 hay Mac Intel.
+
+Lần đo tiếp theo cần tách chi phí giải mã và giữ ảnh ở WebView khỏi bộ nhớ máy chủ. Khi đo desktop, so p95 lấy mẫu và gửi khung với ngân sách 16,67 ms ở 60 Hz và 8,33 ms ở 120 Hz. Ghi riêng số khung trễ, lần mất bấm hoặc cuộn, tình trạng khôi phục con trỏ, bộ nhớ sau nhiều lần mở đóng thiết lập và điện năng khi bật tiếng. Các máy chạy workflow thủ công chỉ đo phần dựng hình và mã hóa ảnh.
+
+## Đo hiệu năng đa nền tảng sau đợt tối ưu Mac
+
+Ngày 01/01/2027. Đối chứng là mã đã tối ưu vòng lặp Mac ở mục bên dưới. Xem [cách đo lại](../CONTRIBUTING.md#measure-a-performance-change). Chạy `BenchmarkCursor` với 120 khung cho mỗi cỡ, gồm sáu nhân vật. Sau khi làm nóng bộ đệm, bốn cỡ đều ghi nhận 0 lần cấp phát heap mỗi khung. Bảng chỉ tính phần dựng ảnh.
+
+| Cạnh ảnh | M1 Pro macOS, p95 trung vị 5 lượt | Ubuntu ARM64 ảo, p95 một lượt |
+| --- | ---: | ---: |
+| 96 px | 1,39 ms | 1,54 ms |
+| 144 px | 1,42 ms | 1,49 ms |
+| 192 px | 0,77 ms | 0,82 ms |
+| 368 px | 2,60 ms | 2,96 ms |
+
+Ảnh nhỏ dùng nhiều mẫu trên mỗi điểm ảnh để giữ nét. Một thử nghiệm đổi cách trộn mẫu cho ảnh giống hệt trên 1.800 khung, nhưng chỉ giảm 0,3–1,9% thời gian trung vị trên Mac. Đã bỏ thử nghiệm vì chênh lệch nhỏ so với dao động giữa các lượt.
+
+### Mac và Windows
+
+Trên M1 Pro, đo riêng một lượt mỗi bản ở chế độ giảm chuyển động. Dùng cùng bộ đo AppKit mô tả bên dưới, giữ yên con trỏ rồi cho chạy lại. Ở giây 1,8–6,2, CPU giảm từ 1,70% xuống 0,51% một lõi. Ở giây 7–10, CPU giảm từ 0,48% xuống 0,16%. Khi đã đứng yên, ứng dụng vẫn nhận mẫu đầu vào nhưng không gửi lại ảnh tĩnh. Trong 1,7 giây chuyển động tiếp theo, CPU tăng từ 8,56% lên 9,88%, tốc độ tăng từ 112 lên 117 khung/giây. Mẫu ngắn này chưa cho thấy cải thiện CPU khi di chuyển. Không áp dụng các số này cho chế độ hoạt ảnh thông thường.
+
+Windows đã qua `go vet`, biên dịch chương trình và tệp kiểm thử cho x86, x64 và ARM64. Đã đưa các biến tạm dùng với Win32 ra ngoài vòng lặp và hàm nhận gói chuột. Cần đo trên Windows 10 và 11, bao gồm chuột tần số cao, touchpad, thời gian hiện lại từ khay và màn hình khác DPI. Chưa có dữ liệu CPU hoặc pin Windows.
+
+### Linux X11
+
+Ubuntu 24.04 ARM64, Xvfb 1024 × 768, xcompmgr, giới hạn 0,85 lõi và 384 MiB cho cả môi trường. Bobtail 96 px, tắt tiếng, giữ mũi tên gốc. Chạy theo thứ tự mới, cũ, cũ, mới. Lấy trung bình hai lượt mỗi bản. CPU là tổng thời gian chạy các luồng MiuStep từ `/proc/<pid>/task/<tid>/schedstat` chia thời gian thực. Mỗi khoảng đứng yên và di chuyển dài 3 giây, các khoảng khác dài 2 giây.
+
+| Trạng thái | CPU một lõi trước | CPU một lõi sau |
+| --- | ---: | ---: |
+| Di chuyển | 24,03% | 23,53% |
+| Đứng yên | 12,22% | 11,00% |
+| Ngủ | 6,30% | 5,58% |
+| Giảm chuyển động, đứng yên | 5,77% | 4,68% |
+| Tạm ẩn | 5,09% | 0,79% |
+
+Mức giảm rõ nhất ở trạng thái tạm ẩn. CPU khi giảm chuyển động dao động từ 2,96 đến 6,40% ở bản mới. RSS khi di chuyển tăng từ 11,62 lên 12,57 MiB. Khoảng khung p95 khi hoạt động là 22,91 và 24,02 ms, còn vượt 16,67 ms của màn hình 60 Hz. Cần đo trên desktop Linux thật trước khi kết luận về độ mượt hoặc pin. Thử riêng chế độ thay con trỏ với nhấn, kéo tệp, chọn chữ, đổi kích thước, tạm dừng, treo, thoát bất thường và mất compositor.
+
+## macOS · Đo cục bộ sau 0.13.0
+
+Ngày 01/01/2027. MacBook Pro M1 Pro, macOS 27.2.1, nguồn AC, Go arm64 với một luồng thực thi Go. So mã trong gói nguồn 0.13.0 với bản sửa cục bộ. Mỗi bản chạy ba lượt riêng, lấy trung vị của từng chỉ số. Các ứng dụng khác vẫn chạy. Không dùng các mẫu quan sát tự do của người dùng làm số liệu đối chứng.
+
+Bộ đo chạy vòng lặp AppKit, lấy nhịp màn hình thật và cập nhật lớp ảnh trong panel trong suốt. Dùng hồ sơ tạm, Bobtail 96 điểm, âm thanh tắt, mũi tên hệ thống. Tắt menu, phím tắt, máy chủ thiết lập và theo dõi sự kiện thật trong bản đo. Đưa tọa độ vào ngay trước bước chọn màn hình, không điều khiển chuột. Trong 10 giây đầu, x = 450 + 190 cos(3,4t), y = 400 + 170 sin(3,4t) với t tính bằng giây. Giữ điểm cuối, ẩn ở giây 27 và cho chạy lại ở giây 34. Lấy mẫu ở giây 1–10, 11,5–16, 18–27, 28–34 và 35–37.
+
+| Trạng thái | CPU % | Đánh thức/s | mW | Footprint MiB | RSS MiB | Khung/s | p95 cách khung ms | p95 xử lý ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Di chuyển · cũ | 26,64 | 2703 | 381,06 | 13,19 | 68,0 | 111,4 | 17,52 | 8,72 |
+| Di chuyển · mới | 19,58 | 2782 | 174,94 | 12,58 | 69,7 | 116,7 | 14,44 | 5,12 |
+| Đứng yên · cũ | 7,27 | 804 | 58,58 | 13,02 | 68,0 | 21,3 | 58,59 | 12,98 |
+| Đứng yên · mới | 4,55 | 558 | 28,24 | 12,50 | 69,6 | 23,6 | 52,05 | 6,86 |
+| Ngủ · cũ | 3,59 | 501 | 21,27 | 12,92 | 65,6 | 5,7 | 180,30 | 8,33 |
+| Ngủ · mới | 1,12 | 130 | 7,09 | 12,56 | 65,7 | 5,9 | 175,47 | 9,09 |
+| Tạm ẩn · cũ | 2,35 | 362 | 8,30 | 13,09 | 66,4 | 0,0 | — | — |
+| Tạm ẩn · mới | 0,08 | 11 | 0,19 | 12,69 | 66,1 | 0,0 | — | — |
+| Hiện lại · cũ | 27,75 | 2912 | 373,20 | 13,28 | 66,8 | 113,5 | 16,15 | 8,53 |
+| Hiện lại · mới | 22,72 | 2568 | 143,19 | 12,84 | 66,5 | 117,9 | 15,01 | 5,38 |
+
+CPU là tổng thời gian người dùng và hệ thống từ `getrusage` chia cho thời gian thực, 100% tương ứng một lõi. Dùng `proc_pid_rusage` v6 để lấy chênh lệch `ri_interrupt_wkups` và `ri_energy_nj` mỗi khoảng. mW là công suất trung bình hệ điều hành quy cho tiến trình. Footprint và RSS là ảnh chụp cuối khoảng. Khoảng khung tính giữa hai lần giao ảnh. Thời gian xử lý tính từ mẫu đầu vào đến sau khi giao ảnh cho Core Animation, chưa tính chờ lấy mẫu và độ trễ màn hình.
+
+Khi di chuyển, CPU từng lượt dao động từ 20,4 đến 29,5% ở bản cũ và từ 17,5 đến 28,2% ở bản mới. Khoảng này chồng lấn. Số lần đánh thức khi di chuyển và RSS tăng nhẹ, dù thời gian xử lý khung giảm. Khi ngủ, p95 xử lý tăng từ 8,33 lên 9,09 ms. Tách riêng các trường hợp đó khi đo lại trên máy chạy pin.
+
+So ảnh BGRA của 6 nhân vật × 20 động tác × 3 thời điểm × 5 kích thước (64, 96, 144, 192, 368 px) cho cùng kết quả ở cả 1.800 khung. Kiểm cả tọa độ lớp ảnh cộng vị trí cửa sổ so với vị trí đích. Thử trong AppKit với tín hiệu tổng hợp để đánh thức bằng một cú bấm, tạm ẩn và hiện lại, đổi chế độ nguồn và ngắt nhịp màn hình. Kiểm riêng việc đóng đường ống bảo vệ khi mất dấu bấm hoặc quá hạn bằng đối tượng giả.
+
+Các số trên chưa đo chế độ thay con trỏ, phát âm qua loa, chi phí WindowServer khi hiển thị thật hay thời lượng pin. Cần kiểm tra nhấn và cuộn sau khi ngủ với thiết bị thật, rút cắm màn hình khác tỉ lệ, mất tiến trình bảo vệ, chạy pin dài hạn, Mac Intel và Ventura. Bộ vẽ dùng chung cũng cần chạy lại trên Windows và X11 trước khi phát hành.
+
 ## 0.13.0 · Bản thử công khai
 
 - Kiểm tra khớp chân của Bobtail và Shorthair ở tốc độ 110, 820 và 1300 điểm/giây. Đo độ nhấc chân và bật lại khi bấm trái, phải và giữa ở màn hình xem trước và với đầu vào mô phỏng trên desktop.

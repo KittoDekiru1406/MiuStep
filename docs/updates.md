@@ -1,6 +1,6 @@
 # Desktop updates
 
-MiuStep 0.12.3 and earlier need one manual upgrade. The first build with this feature is 0.13.0. A newer signed release must exist before an in-app upgrade is possible.
+MiuStep 0.12.3 and earlier need one manual upgrade. The first build with this feature is 0.13.0. Version 0.13.0 can check for the signed 0.14.0 preview. On Mac, install the downloaded DMG manually.
 
 ## For users
 

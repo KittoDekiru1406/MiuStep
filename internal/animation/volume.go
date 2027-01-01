@@ -38,15 +38,62 @@ func (a axes) roll(angle float64) axes {
 	return a
 }
 
+// Express the camera in local coordinates once per pose. The origin
+// includes translation, while axis vectors represent only rotation.
+func (a axes) relativeTo(ref axes) axes {
+	origin := ref.local(a.origin)
+	ref.origin = vec{}
+	return axes{origin, ref.local(a.right), ref.local(a.down), ref.local(a.forward)}
+}
+
+// All points on one scanline share the same vertical coordinate.
+type scanPlane struct{ origin, right, forward vec }
+
+func (a axes) atRow(y float64) scanPlane {
+	return scanPlane{a.origin.add(a.down.mul(y)), a.right, a.forward}
+}
+func (a *scanPlane) sample(x, z float64) vec {
+	return a.origin.add(a.right.mul(x)).add(a.forward.mul(z))
+}
+
 type surface struct {
 	z, light, alpha float32
 	color           paint
 }
+
+// A first hit or an opaque hit clear of the joint needs no blending.
+func (prev *surface) replace(depth, diff, blend, light, opacity float64, col paint) bool {
+	if prev.alpha > 0 && (diff < blend || opacity < 1) {
+		return false
+	}
+	*prev = surface{float32(depth), float32(light), float32(opacity), col}
+	return true
+}
+
 type scene struct {
 	skin          []surface
 	size, samples int
 	scale         float64
 	cam           axes
+	spans         []span
+}
+
+// Track a conservative half-open interval per scanline. Every primitive
+// obtains its depth row here, including the flat weapon faces.
+type span struct{ lo, hi int }
+
+func (b *span) include(lo, hi int) {
+	if hi <= lo {
+		return
+	}
+	if b.hi == 0 || lo < b.lo {
+		b.lo = lo
+	}
+	b.hi = max(b.hi, hi)
+}
+func (s *scene) scanline(j, lo, hi int) []surface {
+	s.spans[j].include(lo, hi)
+	return s.skin[j*s.size : (j+1)*s.size]
 }
 
 func (s *scene) cameraPoint(a vec) vec { return s.cam.local(a) }
@@ -95,13 +142,21 @@ func (s *scene) ellipsoid(center, u, v, w vec, col paint, blend float64) {
 	t := s.scale
 	half := float64(s.size) / 2
 	cx, cy := half+p.x*t-.5, half+p.y*t-.5
-	hx, hy := math.Sqrt(xx)*t+1, math.Sqrt(yy)*t+1
-	x0, x1 := max(0, int(cx-hx)), min(s.size, int(cx+hx)+1)
+	hy := math.Sqrt(yy)*t + 1
+	// At each height the projected ellipse is a single interval. Pad
+	// that interval by one pixel, then use the original coverage test.
+	skew, widthScale := xy/yy, math.Sqrt(det)/yy*t
 	y0, y1 := max(0, int(cy-hy)), min(s.size, int(cy+hy)+1)
 	step := 1 / t
 	for j := y0; j < y1; j++ {
 		dy := (float64(j) - cy) * step
-		row := s.skin[j*s.size : (j+1)*s.size]
+		mid := cx + t*skew*dy
+		radius := 1 + widthScale*math.Sqrt(max(0, yy-dy*dy))
+		x0, x1 := max(0, int(mid-radius)), min(s.size, int(mid+radius)+1)
+		if x1 <= x0 {
+			continue
+		}
+		row := s.scanline(j, x0, x1)
 		for i := x0; i < x1; i++ {
 			dx := (float64(i) - cx) * step
 			gx, gy := m*dx+n*dy, n*dx+o*dy
@@ -126,7 +181,9 @@ func (s *scene) ellipsoid(center, u, v, w vec, col paint, blend float64) {
 			len2 := nx*nx + ny*ny + nz*nz
 			light := (-.39*nx - .68*ny + .62*nz) / math.Sqrt(len2)
 			opacity := min(1, q*t/(math.Abs(gx)+math.Abs(gy)+.00001))
-			prev.merge(depth, diff, blend, light, opacity, col)
+			if !prev.replace(depth, diff, blend, light, opacity, col) {
+				prev.merge(depth, diff, blend, light, opacity, col)
+			}
 		}
 	}
 }
@@ -143,22 +200,39 @@ func (s *scene) resolve(p canvas, rig skeleton, f coat, pet Species, gaze expres
 	inv := 1 / s.scale
 	half := float64(s.size) / 2
 	neck := rig.head.local(rig.shoulder)
-	for j := 0; j < s.size; j++ {
-		for i, v := range s.skin[j*s.size : (j+1)*s.size] {
+	head := s.cam.relativeTo(rig.head)
+	flank := rig.body
+	flank.origin = flank.origin.add(rig.hip)
+	flank = s.cam.relativeTo(flank)
+	offset := int(3 * s.scale)
+	for j, b := range s.spans {
+		if b.hi == 0 {
+			continue
+		}
+		rowShade := .47 * (float64(j)/float64(s.size) - .43)
+		rowIndex := (j / k) * p.n
+		p.inkRows[j/k].include(b.lo/k, (b.hi+k-1)/k)
+		row := s.skin[j*s.size : (j+1)*s.size]
+		y := (float64(j) + .5 - half) * inv
+		faceRow, flankRow := head.atRow(y), flank.atRow(y)
+		for i := b.lo; i < b.hi; i++ {
+			v := &row[i]
 			if v.alpha == 0 {
 				continue
 			}
 			c := v.color
-			point := s.cam.at((float64(i)+.5-half)*inv, (float64(j)+.5-half)*inv, float64(v.z))
-			h := rig.head.local(point)
-			if pet == Bobtail && c == f.fur {
-				c = rig.calico(point, h, c)
+			var h vec
+			if pet != Storm {
+				x, z := (float64(i)+.5-half)*inv, float64(v.z)
+				h = faceRow.sample(x, z)
+				if pet == Bobtail && c == f.fur {
+					c = flankRow.calico(h, x, z, c)
+				}
 			}
-			brightness := .49 + .365*float64(v.light) + .005*float64(v.z) - .47*(float64(j)/float64(s.size)-.43)
+			brightness := .49 + .365*float64(v.light) + .005*float64(v.z) - rowShade
 			// Soft contact shadows below the jaw and between overlapping legs.
-			offset := int(3 * s.scale)
 			if j >= offset {
-				above := s.skin[(j-offset)*s.size+i]
+				above := &s.skin[(j-offset)*s.size+i]
 				if above.alpha > 0 {
 					brightness -= .18 * sat((float64(above.z-v.z)-2)/8)
 				}
@@ -175,8 +249,15 @@ func (s *scene) resolve(p canvas, rig skeleton, f coat, pet Species, gaze expres
 				x, y := math.Abs(h.x)-13.6, h.y-7.3
 				color = tint(color, 0xf67867, .21*sat(1-x*x/22-y*y/8)*sat((h.z-7)/4))
 			}
-			if pet != Storm {
+			if pet != Storm && eyeRegion(h) {
 				color = gaze.paint(h, color)
+			}
+			// With one sample the output pixel has exactly one writer.
+			// Most of the coat is opaque and needs no premultiplication.
+			if k == 1 && v.alpha == 1 {
+				dst := p.pix[4*(rowIndex+i) : 4*(rowIndex+i)+4]
+				dst[0], dst[1], dst[2], dst[3] = byte(color), byte(color>>8), byte(color>>16), 255
+				continue
 			}
 			a := uint32(float64(v.alpha)*255 + .5)
 			if k > 1 {
@@ -184,13 +265,22 @@ func (s *scene) resolve(p canvas, rig skeleton, f coat, pet Species, gaze expres
 				// opaque samples must sum to exactly 255, also on a 3x3 grid.
 				a = (a + uint32(k*k-1-(j%k)*k-i%k)) / uint32(k*k)
 			}
-			idx := 4 * ((j/k)*p.n + i/k)
-			for ch := 0; ch < 3; ch++ {
-				p.pix[idx+ch] += byte((uint32(byte(color>>(8*ch)))*a + 127) / 255)
-			}
-			p.pix[idx+3] += byte(a)
+			idx := 4 * (rowIndex + i/k)
+			dst := p.pix[idx : idx+4]
+			dst[0] += byte((uint32(byte(color))*a + 127) / 255)
+			dst[1] += byte((uint32(byte(color>>8))*a + 127) / 255)
+			dst[2] += byte((uint32(byte(color>>16))*a + 127) / 255)
+			dst[3] += byte(a)
 		}
 	}
+	// Shadows read earlier scanlines. Recycle only after the last read,
+	// while the old stride is still known, even if the next size changes.
+	for j, b := range s.spans {
+		if b.hi != 0 {
+			clear(s.skin[j*s.size+b.lo : j*s.size+b.hi])
+		}
+	}
+	clear(s.spans)
 }
 
 // A linearly tapered swept sphere has rounded caps and a conical
@@ -203,10 +293,16 @@ func (s *scene) sweep(from, to vec, ra, rb float64, col paint, k float64) {
 	x0, x1 := max(0, int(h+min(a.x-ra, b.x-rb)*t)), min(s.size, int(h+max(a.x+ra, b.x+rb)*t)+1)
 	y0, y1 := max(0, int(h+min(a.y-ra, b.y-rb)*t)), min(s.size, int(h+max(a.y+ra, b.y+rb)*t)+1)
 	c := v.x*v.x + v.y*v.y - dr*dr
+	// These factors depend on the segment, not the camera ray.
+	var axis, slope float64
+	if c > .00001 {
+		axis = 1 / c
+		slope = 1 / (c + v.z*v.z)
+	}
 	step := 1 / t
 	for j := y0; j < y1; j++ {
 		dy := (float64(j)-h)*step - a.y
-		row := s.skin[j*s.size : (j+1)*s.size]
+		row := s.scanline(j, x0, x1)
 		for i := x0; i < x1; i++ {
 			dx := (float64(i)-h)*step - a.x
 			f := ra*ra - dx*dx - dy*dy
@@ -217,7 +313,7 @@ func (s *scene) sweep(from, to vec, ra, rb float64, col paint, k float64) {
 				if disc <= 0 {
 					continue
 				}
-				u = sat((g + v.z*math.Sqrt(disc/(c+v.z*v.z))) / c)
+				u = sat((g + v.z*math.Sqrt(disc*slope)) * axis)
 			} else {
 				q := f + 2*g - c
 				if q > 0 && (f <= 0 || v.z+math.Sqrt(q) > math.Sqrt(f)) {
@@ -240,7 +336,10 @@ func (s *scene) sweep(from, to vec, ra, rb float64, col paint, k float64) {
 				continue
 			}
 			light := (-.39*(dx-u*v.x) - .68*(dy-u*v.y) + .62*dz) / rad
-			prev.merge(depth, diff, k, light, min(1, q*t/(1.8*rad)), col)
+			opacity := min(1, q*t/(1.8*rad))
+			if !prev.replace(depth, diff, k, light, opacity, col) {
+				prev.merge(depth, diff, k, light, opacity, col)
+			}
 		}
 	}
 }
@@ -269,5 +368,11 @@ func (prev *surface) merge(depth, diff, blend, light, opacity float64, col paint
 
 func blendPaint(a, b paint, w float64) paint {
 	t := uint32(256 * w)
+	if t == 0 {
+		return a
+	}
+	if t == 256 {
+		return b
+	}
 	return paint{pigment(paint{a.light, b.light}, t), pigment(paint{a.shade, b.shade}, t)}
 }

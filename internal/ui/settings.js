@@ -199,7 +199,7 @@ function paintUpdate(u) {
   notice.hidden = !showNotice;
   notice.textContent = u.Version ? tr("Update available") + " · " + u.Version : tr("Review update");
   $("settings").classList.toggle("hasUpdate", showNotice);
-  $("updateTitle").textContent = "MiuStep " + (u.Version || "0.13.0");
+  $("updateTitle").textContent = "MiuStep " + (u.Version || "0.14.0");
   const label = ready && u.Manual
     ? state.os === "darwin"
       ? tr("Verified download. Install manually. macOS may block previews without Apple notarization.")
@@ -252,8 +252,29 @@ function paint() {
     if (view === "library")
       thumbnail(b.firstChild, imageURL(s.Pet, i, "idle", true));
   });
-  $("pause").setAttribute("aria-checked", !state.paused);
+  const asleep = state.paused || state.excluded;
+  $("pause").setAttribute("aria-checked", !asleep);
+  $("pause").disabled = state.excluded && !state.paused;
+  $("resume").hidden = !state.paused;
+  $("remaining").hidden = !asleep;
+  $("remaining").textContent = state.focusMinutes
+    ? tr("Time left") + " · " + state.focusMinutes + " " + tr("min")
+    : state.excluded ? tr("Hidden by an app rule") : tr("Hidden");
+  $("example").textContent = state.os === "windows"
+    ? tr("Separate executable names with commas, e.g. Teams.exe, obs64.exe. Matched locally.")
+    : state.os === "darwin"
+      ? tr("Separate app names with commas, e.g. Safari, Keynote. Matched locally.")
+      : tr("Separate X11 class names with commas, e.g. Firefox, Code. Matched locally.");
+  $("Performance").disabled = s.QuietMotion;
+  $("powerNote").textContent = s.QuietMotion ? tr("Reduced motion is on. Your reaction preferences are saved.") : {
+    auto: tr("Smooth on external power. Balanced on battery."),
+    balanced: tr("Up to 60 poses per second during steady movement."),
+    saver: tr("Up to 30 poses per second during steady movement."),
+    smooth: tr("Draw a fresh pose on every movement tick."),
+  }[s.Performance];
   $("spot").className = s.Marker;
+  $("spot").style.transform = s.LargeMarker ? "scale(1.5)" : "";
+  $("markerSize").hidden = state.os === "windows";
   for (const b of all("[data-mark]"))
     b.setAttribute("aria-pressed", b.dataset.mark === s.Marker);
   $("closingHint").textContent =
@@ -295,6 +316,8 @@ function paint() {
     : state.os === "windows"
       ? tr("Quit MiuStep from the tray, run the new installer for your processor and reopen MiuStep from Start.")
       : tr("Quit MiuStep and install the newer DEB for your processor with your package manager. Reopen MiuStep from the launcher.");
+  for (const group of ["Voice", "Tap", "Motion"])
+    $(group + "Text").value = s[group + "Volume"] + "%";
   $("volumeText").value = s.Volume + "%";
   $("opacityText").value = s.Opacity + "%";
   $("figure").classList.toggle("actual", scale);
@@ -303,12 +326,12 @@ function paint() {
   canvas.style.opacity = scale ? s.Opacity / 100 : 1;
   icon($("scale"), "expand", scale ? tr("Enlarge") : tr("Actual size"));
 
-  $("status").textContent = state.paused
-    ? tr("Hidden")
+  $("status").textContent = asleep
+    ? $("remaining").textContent
     : state.replace
       ? tr("Replacing the pointer")
       : tr("Alongside your pointer");
-  $("status").classList.toggle("off", state.paused);
+  $("status").classList.toggle("off", asleep);
   const mod = state.os === "darwin" ? "⌃  ⌥  " : "Ctrl + Alt + ";
   $("hint").textContent = state.key ? mod + s.Shortcut : tr("Change shortcut");
   for (const o of $("Shortcut").options)
@@ -317,7 +340,7 @@ function paint() {
   $("restore").hidden = !state.replace;
   if (moveFocus) $("settings").focus({ preventScroll: true });
   $("mode").textContent = state.replace ? tr("Replacement active") : tr("System pointer");
-  $("replace").disabled = !state.replace && (!state.key || state.paused || state.os === "windows");
+  $("replace").disabled = !state.replace && (!state.key || asleep || state.os === "windows");
   $("replace").textContent = state.replace ? tr("Restore pointer") : tr("Try replacement");
   const why =
     state.os === "windows"
@@ -325,7 +348,7 @@ function paint() {
       : state.error ||
         (!state.key
           ? tr("Shortcut unavailable. Choose another in General.")
-          : state.paused
+          : asleep
             ? tr("Show your pet before trying cursor replacement.")
             : tr("Experimental for this session. The marker also replaces text and resize cursors. Press ") +
               mod +
@@ -416,7 +439,7 @@ for (const el of all("section input,section select")) {
     if (!state) return;
     dirty = true;
     if (el.id === "Size") scale = true;
-    if (el.id === "Volume" || el.id === "Sound") stopSample();
+    if (el.id.endsWith("Volume") || el.id === "Sound") stopSample();
     if (el.id === "QuietMotion") playback(!el.checked && !motion.matches);
     const k = el.id,
       s = state.prefs;
@@ -468,8 +491,33 @@ for (const id of [
   };
 }
 
+for (const b of all("[data-minutes]"))
+  b.onclick = () => send("focus?minutes=" + b.dataset.minutes);
+$("resume").onclick = () => { if (state?.paused) send("resume"); };
+
+let samplingHealth = false;
+async function health() {
+  if (samplingHealth || ended || document.hidden || view !== "system" || !$("diagnostics").open) return;
+  samplingHealth = true;
+  try {
+    const h = await api("performance");
+    $("rss").textContent = h.ResidentMiB ? h.ResidentMiB.toFixed(1) + " MiB" : "—";
+    $("cpu").textContent = h.Ready ? h.CPU.toFixed(1) + "%" : "…";
+    $("positions").textContent = h.Ready ? h.Positions.toFixed(1) : "…";
+    $("poseRate").textContent = h.Ready ? h.Poses.toFixed(1) : "…";
+    $("cost").textContent = h.Ready ? h.P95ms.toFixed(2) + " ms" : "…";
+    $("gap95").textContent = h.GapSamples >= 20 ? h.Gap95ms.toFixed(2) + " ms" : "—";
+    $("gap99").textContent = h.GapSamples >= 100 ? h.Gap99ms.toFixed(2) + " ms" : "—";
+  } catch {
+    for (const el of all("#diagnostics dd")) el.textContent = "—";
+  } finally {
+    samplingHealth = false;
+  }
+}
+$("diagnostics").ontoggle = health;
 playback(playing);
 send("state");
 setInterval(() => {
+  health();
   if (!dirty && !pending && !ended && !document.hidden) send("state");
 }, 2500);

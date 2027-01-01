@@ -69,13 +69,18 @@ func markerMode(s *Settings) int {
 	if !replacing.Load() {
 		return 0
 	}
+	// Bit 2 scales the artwork around the same physical hotspot.
+	size := 0
+	if s.LargeMarker {
+		size = 4
+	}
 	switch s.Marker {
 	case "ring":
-		return 2
+		return size + 2
 	case "paw":
-		return 3
+		return size + 3
 	default:
-		return 1
+		return size + 1
 	}
 }
 
@@ -109,7 +114,7 @@ func (g *watchdog) beat(ready bool) {
 			return
 		}
 	}
-	if !ready || !hotkeyOK.Load() || paused.Load() {
+	if !ready || !hotkeyOK.Load() || hidden() {
 		g.fail()
 		return
 	}

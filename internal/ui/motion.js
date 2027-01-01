@@ -134,7 +134,30 @@ function playback(on) {
     requestID = requestAnimationFrame(tick);
   } else if (!on) detail();
 }
-document.addEventListener("visibilitychange", () => playback(playing));
+let discardSheet;
+function releaseAtlas() {
+  if (atlas && !singleFrame) atlas.removeAttribute("src");
+  atlas = null;
+}
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(discardSheet);
+  if (document.hidden) {
+    cancelDetail();
+    cancelAnimationFrame(requestID);
+    previewController.abort();
+    if (!atlas) atlasKey = "";
+    // Keep the visible canvas and the small turntable pose across tab changes.
+    discardSheet = setTimeout(() => {
+      if (document.hidden && !singleFrame) {
+        releaseAtlas();
+        atlasKey = "";
+      }
+    }, 15000);
+  } else if (state && !ended) {
+    if (!atlasKey) loadSheet(frame);
+    else playback(playing);
+  }
+});
 $("play").onclick = () => playback(!playing);
 $("timeline").oninput = () => {
   playback(false);
@@ -175,7 +198,7 @@ function imageURL(pet, coat, action, still = false) {
   );
 }
 async function loadSheet(resumeFrame) {
-  if (closing || ended) return;
+  if (closing || ended || document.hidden) return;
   updateStrip();
   const s = state.prefs;
   const action = $("action").value;
@@ -189,13 +212,13 @@ async function loadSheet(resumeFrame) {
   if (!$("front").hidden && !inspect) playing = !motion.matches && !s.QuietMotion && !zoomed;
   clearOrbit();
   cancelDetail();
-  const index = resumeFrame ?? (playing ? 0 : Math.min(frame, frameCount() - 1));
+  const index = Math.min(resumeFrame ?? (playing ? 0 : frame), frameCount() - 1);
   frame = index;
   previewController.abort();
   previewController = new AbortController();
   const signal = previewController.signal;
   atlasKey = path;
-  atlas = null;
+  releaseAtlas();
   singleFrame = false;
   if (!portrait()) {
     $("frame").textContent = String(index + 1).padStart(2, "0") + " / " + frameCount();

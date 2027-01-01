@@ -66,14 +66,19 @@ func change(edit func(*Settings)) error {
 			updates.StopAuto()
 		}
 	}
-	if !s.Sound || s.Volume == 0 {
+	if !s.Sound || s.Volume == 0 || s.MotionSound != old.MotionSound || s.VoiceVolume != old.VoiceVolume || s.MotionVolume != old.MotionVolume || s.TapVolume != old.TapVolume {
 		audio.Silence()
 	}
 	return nil
 }
-func pause(on bool) {
+
+var pauseChanged func()
+
+func setPause(on bool) {
 	replacing.Store(false)
-	paused.Store(on)
+	if paused.Swap(on) != on && pauseChanged != nil {
+		pauseChanged()
+	}
 	if on {
 		audio.Silence()
 	}

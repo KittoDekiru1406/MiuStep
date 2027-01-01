@@ -1,4 +1,4 @@
-# MiuStep · 0.13.0 preview
+# MiuStep · 0.14.0 preview
 
 [English](README.md) · [Đóng góp](CONTRIBUTING.md) · [Báo lỗi bảo mật](SECURITY.md) · [Thay đổi](CHANGELOG.md)
 
@@ -6,23 +6,23 @@ MiuStep đặt một thú cưng cạnh con trỏ. Có sáu lựa chọn gồm m�
 
 Mã, hình và âm thanh do dự án tạo được cấp phép [MIT](LICENSE). Xem [NOTICE](NOTICE) cho thành phần đi kèm và [danh mục quyền tài nguyên](docs/assets.md) cho hình ảnh và âm thanh.
 
-Hai giống mèo có mặt tròn hơn, tai gần nhau hơn và mắt bớt lấp lánh. Di chuột chậm để xem mèo đi so le, tăng tốc để xem mèo chạy theo từng cặp chân. Khi bấm, mèo giơ chân rồi vỗ xuống điểm bấm và bật lại.
+Bản 0.14.0 cho phép chọn chế độ tiết kiệm pin, tạm ẩn pet khi họp hoặc tự ẩn trong ứng dụng đã chọn. Bạn có thể chỉnh riêng âm lượng tiếng gọi, tiếng bấm và tiếng bước chân.
 
 **Đang dùng [0.12.3](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.12.3) hoặc cũ hơn?** Thoát MiuStep và cài đè thủ công lần này. Từ 0.13.0, mở **Thiết lập → Chung → Cập nhật** để kiểm tra [cập nhật có chữ ký](docs/updates.md) ngay hoặc bật kiểm tra hằng ngày. Ứng dụng chỉ tải khi bạn chọn. Bản Mac ký ad hoc vẫn cần cài thủ công.
 
-## Tải bản thử 0.13.0
+## Tải bản thử 0.14.0
 
 Bản DMG dùng chung cho Mac Intel và Apple Silicon từ macOS 13. Phản ứng với touchpad phụ thuộc vào sự kiện chuột do Windows gửi và vẫn cần kiểm tra trên máy thật.
 
 | macOS | Windows 10/11 | Ubuntu / Debian · X11 |
 | :---: | :---: | :---: |
-| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/MiuStep-linux-arm64.deb)** |
+| **[Universal DMG](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-mac-universal.dmg)** | **[x64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-windows-amd64-setup.exe)** · **[ARM64 EXE](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-windows-arm64-setup.exe)** · **[x86 EXE (Windows 10)](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-windows-386-setup.exe)** | **[x64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-linux-amd64.deb)** · **[ARM64 DEB](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/MiuStep-linux-arm64.deb)** |
 
 Trên Windows và Linux, chọn **x64** nếu máy dùng Intel hoặc AMD, **ARM64** nếu dùng chip Arm. Chỉ chọn **x86** cho Windows 10 bản 32 bit. Thoát bản cũ trước khi cài. Trên Mac, kéo MiuStep vào Applications. Trên Windows, chạy tệp EXE. Trên Ubuntu, mở tệp DEB trong trình cài phần mềm.
 
 **Trước khi cài** — Bản Mac ký ad hoc và chưa được Apple công chứng. Bộ cài Windows chưa ký. Giữ nguyên các tính năng bảo vệ của hệ điều hành. Đã chạy ứng dụng trên Mac Apple Silicon và X11 ảo Ubuntu ARM64. Linux x64 đã chạy qua giả lập. Windows và Mac Intel mới được biên dịch. Chưa hỗ trợ Wayland.
 
-[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.13.0) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.13.0/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
+[Ghi chú phát hành](https://github.com/KittoDekiru1406/MiuStep/releases/tag/v0.14.0) · [Mã kiểm tra SHA-256](https://github.com/KittoDekiru1406/MiuStep/releases/download/v0.14.0/SHA256SUMS) · [Kết quả kiểm thử](docs/testing.md)
 
 ![Màn hình chính với mèo tam thể và sáu động tác](docs/home.png)
 
@@ -86,6 +86,12 @@ Vươn vai và cất tiếng là hai phần của lúc thức dậy có thể xe
 **Thay mũi tên** là thử nghiệm trên Mac và X11. Tâm chấm, vòng tròn hoặc đệm giữa dấu chân đánh dấu điểm bấm, không đi theo quán tính của mèo. Dấu này không mô tả kiểu chọn chữ hoặc hướng đổi kích thước. Không dùng cho việc cần độ chính xác cao khi chưa kiểm tra trên màn hình của bạn. Nếu thấy hai con trỏ, dấu trễ hoặc biến mất, dùng phím ẩn, **Trả lại mũi tên** hoặc thoát. Khi ứng dụng chính bị treo, tiến trình phụ yêu cầu hiện lại con trỏ sau khoảng 350 ms không nhận tín hiệu. Nếu cần, kết thúc MiuStep trong trình quản lý tiến trình. Mỗi lần mở lại luôn dùng mũi tên thật.
 
 ![Các tư thế của sáu nhân vật](docs/poses.png)
+
+## Hiệu năng, tập trung và âm thanh
+
+- **Động tác → Hiệu năng** tự chọn Mượt khi cắm điện, Cân bằng khi dùng pin. Cân bằng và Tiết kiệm pin giới hạn tư thế mới ở 60 và 30 lần/giây khi rê đều. Dấu bấm vẫn theo nhịp lấy mẫu. Khi bấm hoặc đổi hướng gấp, ứng dụng có thể vẽ nhanh hơn.
+- **Chung → Tập trung** tạm ẩn 15, 30 hoặc 60 phút. Bấm **Tiếp tục** để hiện sớm. Khi hiện lại, pet đi cạnh mũi tên. Có thể ẩn khi toàn màn hình hoặc khi dùng các ứng dụng trong danh sách. Phân cách tên bằng dấu phẩy. Dùng tên ứng dụng trên Mac, tên tệp .exe trên Windows và tên lớp WM_CLASS trên X11. Danh sách lưu trên máy. Khi chia sẻ màn hình, hãy chủ động ẩn trước vì một số ứng dụng không báo toàn màn hình.
+- **Chung → Hiệu năng trực tiếp** hiển thị CPU theo một lõi, RAM thường trú, số lần gửi vị trí, số tư thế mới và p95 thời gian xử lý khung trong ứng dụng. **Âm thanh → Trộn âm thanh** chỉnh riêng tiếng kêu, tiếng chạm và chuyển động. Trên Mac và X11, **Phóng to dấu bấm** giữ nguyên tâm.
 
 ## Dựng từ nguồn
 

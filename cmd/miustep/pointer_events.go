@@ -1,6 +1,9 @@
 package main
 
-import "sync/atomic"
+import (
+	"encoding/binary"
+	"sync/atomic"
+)
 
 // Win32 POINT uses signed LONGs, including on x64 and on screens to the
 // left of the primary display.
@@ -92,4 +95,24 @@ func (e *pointerEvents) take(live point) (point, int, float64) {
 		buttons |= p.buttons
 	}
 	return live, buttons, float64(e.wheel.Swap(0))
+}
+
+// GetRawInputBuffer returns variable-sized, pointer-aligned RAWINPUT
+// blocks. The buffered path is only used with a native 64-bit header.
+// Ignore non-mouse blocks without interpreting their payload.
+func (e *pointerEvents) batch64(b []byte, count int) {
+	for ; count > 0 && len(b) >= 24; count-- {
+		size := int(binary.LittleEndian.Uint32(b[4:8]))
+		if size < 24 || size > len(b) {
+			return
+		}
+		if size >= 48 && binary.LittleEndian.Uint32(b) == 0 {
+			e.raw(binary.LittleEndian.Uint16(b[28:30]), binary.LittleEndian.Uint16(b[30:32]))
+		}
+		next := (size + 7) &^ 7
+		if next > len(b) {
+			return
+		}
+		b = b[next:]
+	}
 }

@@ -31,7 +31,7 @@ Section
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  CreateShortcut "$SMPROGRAMS\MiuStep.lnk" "$INSTDIR\MiuStep.exe"
  WriteRegStr HKCU "${UNKEY}" "DisplayName" "MiuStep"
- WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.13.0"
+ WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "0.14.0"
  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Uninstall"

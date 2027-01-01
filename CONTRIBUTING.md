@@ -66,6 +66,41 @@ make build
 MIU_TEST_FILES=1 tests/x11.sh "$PWD/dist/miustep"
 ```
 
+## Measure a performance change
+
+Run the same trace on the base and candidate builds. Use the same Go version, architecture, display scale, power mode and background load. Repeat on each target OS. The renderer benchmark runs without global input or a display and uses all six pets at four pixel sizes.
+
+```sh
+go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkCursor$' -benchtime=120x -count=5 -benchmem ./internal/animation
+```
+
+Measure a fresh preview encoder separately. Each run generates one PNG for each of the 60, 120 and 240 frame layouts, with no HTTP or browser overhead.
+
+```sh
+go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkPreviewPNG$' -benchtime=1x -count=3 -benchmem ./internal/animation
+```
+
+`MiB/strip` measures the reused image buffer. `B/op` counts all allocations during the operation. Measure peak process memory separately with the native profiler. Check a paused frame, drag to rotate, switch pets mid-load and play the longest motion. A canceled preview must release the encoder for the next selection. The browser can still hold the full decoded image.
+
+Run `BenchmarkTranslucentMotion` alongside `BenchmarkPacedMotion` to compare 67% and 100% opacity on the same path. Compare median time, p95 and allocations per size for the cursor. For close results, alternate which build runs first. A faster renderer may still leave the desktop waiting on window updates. Run a separate desktop trial with `-duration 45s` and record CPU, wakeups, memory and power for motion, rest, sleep and pause. Record reduced motion and pointer replacement separately. Keep local settings URLs private.
+
+- The phase rows report simulation ticks, intervals between frames prepared by the engine and rendering cost. A sleeping X11 pet may check the pointer many times between ticks. A static pose can have many samples and zero submitted frames. For sleep, wait 12 seconds without input before sampling. At up to 384 physical pixels, a warm loop can submit four frames per second with zero newly rendered poses. Test the first click, scroll and movement after sleep separately.
+- Compare the `active submissions` p95 and p99 with **General → Live performance** while moving continuously. These gaps run from one native update call returning to the next, including position-only moves. The trial retains up to 10,000 active intervals. The live panel uses a short rolling sample. Measure physical display latency separately.
+- Compare against the actual refresh budget. A frame lasts 16.67 ms at 60 Hz or 8.33 ms at 120 Hz. Inspect long gaps and missed input even when the average looks good.
+- Reject changes that blur the artwork, lose a tap, shift the marker, prevent recovery or grow memory on repeated pause and resume. Compare identical frames when changing the rasterizer.
+- Stop a round when improvements fall within run-to-run variation and the experience meets its budget. If a target is still missed, profile the slowest stage before adding complexity. Recheck on battery and real hardware before making platform claims.
+
+### Extended engine and audio checks
+
+```sh
+MIUSTEP_ENGINE_DAY=1 go test -run '^TestEngineDay$' -p 1 -cpu 1 -count=1 -timeout 10m -v ./cmd/miustep
+go test -p 1 -cpu 1 -run '^$' -bench '^BenchmarkDesktopClips$' -benchtime=400x -count=3 -benchmem ./internal/audio
+```
+
+The first test advances a synthetic clock by eight hours. Each minute includes movement, a press, a drag, a release, scrolling and sleep. It rotates through six characters and three pose rates. Check hourly live heap values after garbage collection and investigate continuing growth. This exercises Go code without opening a window or emitting sound. Repeat the endurance test on an actual desktop to catch native resources that the simulated clock cannot exercise.
+
+The audio benchmark compares synthesis with lookup of four repeating clips. Device startup, playback latency and speaker output need separate checks.
+
 ## Packages
 
 Use a clean extraction for distribution. Build one package at a time. `dist/` is disposable build output. Never edit the generated bundle in place.

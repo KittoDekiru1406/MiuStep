@@ -241,6 +241,9 @@
               ><button data-mark="dot"><i></i>Dot</button
               ><button data-mark="ring"><i class="ring"></i>Ring</button>
             </div>
+            <div class="group" id="markerSize">
+              <label>Larger click marker<input type="checkbox" id="LargeMarker" /></label>
+            </div>
             <p id="why" role="status"></p>
           </section>
           <section id="behavior" hidden>
@@ -257,6 +260,16 @@
                 >Reduce motion<input type="checkbox" id="QuietMotion"
               /></label>
             </div>
+            <h3>Performance</h3>
+            <div class="group">
+              <label>Animation<select id="Performance" aria-describedby="powerNote">
+                <option value="auto">Auto power</option>
+                <option value="smooth">Smooth</option>
+                <option value="balanced">Balanced</option>
+                <option value="saver">Battery saver</option>
+              </select></label>
+            </div>
+            <p id="powerNote"></p>
             <h3>Reactions</h3>
             <div class="group">
               <label
@@ -286,6 +299,14 @@
                   ></output></span
               ></label>
             </div>
+            <details id="mix">
+              <summary>Sound mix</summary>
+              <div class="group">
+                <label>Voice and rest<span class="slider"><input id="VoiceVolume" type="range" min="0" max="100" /><output id="VoiceText"></output></span></label>
+                <label>Taps and strikes<span class="slider"><input id="TapVolume" type="range" min="0" max="100" /><output id="TapText"></output></span></label>
+                <label>Movement<span class="slider"><input id="MotionVolume" type="range" min="0" max="100" /><output id="MotionText"></output></span></label>
+              </div>
+            </details>
             <h3><button id="listen" data-icon="play">Preview sounds</button></h3>
             <p id="callHint"></p>
             <p id="audio" role="status"></p>
@@ -324,13 +345,40 @@
                 >Open at login<input id="Startup" type="checkbox"
               /></label>
             </div>
+            <h3>Focus</h3>
+            <p>Hide your pet temporarily. The system pointer stays on when your pet returns.</p>
+            <div class="focusRow">
+              <button data-minutes="15">15 min</button>
+              <button data-minutes="30">30 min</button>
+              <button data-minutes="60">60 min</button>
+              <button id="resume" hidden>Resume</button>
+            </div>
+            <p id="remaining" role="status" hidden></p>
+            <div class="group">
+              <label>Hide in full screen<input type="checkbox" id="HideFullscreen" /></label>
+              <label class="exceptions">Hide in these apps<input type="text" id="Exclusions" maxlength="120" spellcheck="false" autocomplete="off" aria-describedby="example" /></label>
+            </div>
+            <p id="example"></p>
+            <details id="diagnostics">
+              <summary>Live performance</summary>
+              <dl>
+                <dt>CPU · one core</dt><dd id="cpu"></dd>
+                <dt>Resident memory</dt><dd id="rss"></dd>
+                <dt>Positions / s</dt><dd id="positions"></dd>
+                <dt>Fresh poses / s</dt><dd id="poseRate"></dd>
+                <dt>Frame work · p95</dt><dd id="cost"></dd>
+                <dt>Active gap · p95</dt><dd id="gap95"></dd>
+                <dt>Active gap · p99</dt><dd id="gap99"></dd>
+              </dl>
+              <p>Move your pointer to measure gaps between updates sent to the system. Display time and other processes are excluded.</p>
+            </details>
             <h3>Updates</h3>
             <div class="group">
               <label>Check daily<input type="checkbox" id="AutoUpdates" aria-describedby="updatePrivacy" /></label>
             </div>
             <p id="updatePrivacy">Checks contact GitHub and include preview releases. Downloads start only when you choose.</p>
             <div id="updateCard">
-              <strong id="updateTitle">MiuStep 0.13.0</strong>
+              <strong id="updateTitle">MiuStep 0.14.0</strong>
               <p id="updateStatus" role="status"></p>
               <progress hidden id="updateProgress" max="100" aria-label="Download progress"></progress>
               <details hidden id="notes"><summary>What’s new</summary><p id="releaseNotes"></p></details>
@@ -344,7 +392,7 @@
               </div>
             </div>
             <details id="upgrade">
-              <summary>MiuStep 0.13.0 · Preview</summary>
+              <summary>MiuStep 0.14.0 · Preview</summary>
               <p id="installHelp"></p>
               <p>Install over the previous version to keep your settings.</p>
             </details>

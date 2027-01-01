@@ -150,27 +150,30 @@ func (v View) orient(c *pose, action string) {
 	}
 }
 
-// SheetBuffer belongs to one preview encoder. Each returned image borrows
-// its storage until the next call. No pet data is persisted to disk.
+// SheetBuffer is borrowed by one preview request at a time.
+// No pet data is persisted to disk.
 type SheetBuffer struct {
 	pixels, frame []byte
 	// Never return a 960 px depth buffer to the desktop cursor pool.
 	// It belongs to the preview encoder and expires with its image.
 	work scratch
+	png  stripEncoder
 }
 
 func (b *SheetBuffer) Large() bool { return cap(b.pixels) > 3<<20 || len(b.work.skin) > 384*384 }
 
-func (b *SheetBuffer) Sheet(ctx context.Context, pet Species, coat int, action string, v View) *image.NRGBA {
+// A strip contains one row of complete frames. The consumer must finish
+// reading it before the next row overwrites the same storage.
+func (b *SheetBuffer) strips(ctx context.Context, pet Species, coat int, action string, v View, emit func(*image.NRGBA, int) error) error {
 	count := sampleCount(action)
 	if v.Portrait {
 		if action != "idle" || v.Still || v.Frame != 1 {
-			return nil
+			return ErrInvalidView
 		}
 		count = 1
 	}
 	if v.Angle < 0 || v.Angle >= 360 || v.Draft && v.Frame == 0 || v.Frame < 0 || v.Frame > count || v.Direction < 0 || v.Direction > 8 {
-		return nil
+		return ErrInvalidView
 	}
 	n, cols, rows := 384, 10, 6
 	switch count {
@@ -192,14 +195,17 @@ func (b *SheetBuffer) Sheet(ctx context.Context, pet Species, coat int, action s
 			n = 640
 		}
 	}
-	size := n * n * cols * rows * 4
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	size := n * n * cols * 4
 	if cap(b.pixels) < size {
 		b.pixels = make([]byte, size)
 	}
-	out := &image.NRGBA{Pix: b.pixels[:size], Stride: n * cols * 4, Rect: image.Rect(0, 0, n*cols, n*rows)}
+	out := &image.NRGBA{Pix: b.pixels[:size], Stride: n * cols * 4, Rect: image.Rect(0, 0, n*cols, n)}
 	// A single image can be converted to straight alpha in place.
 	buf := out.Pix
-	if cols*rows > 1 {
+	if cols > 1 {
 		if cap(b.frame) < n*n*4 {
 			b.frame = make([]byte, n*n*4)
 		}
@@ -207,8 +213,8 @@ func (b *SheetBuffer) Sheet(ctx context.Context, pet Species, coat int, action s
 	}
 	sample := sampler(pet, action)
 	for i := 0; i < cols*rows; i++ {
-		if ctx.Err() != nil {
-			return nil
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		u := float64(i) / float64(count)
 		if v.Still {
@@ -229,7 +235,7 @@ func (b *SheetBuffer) Sheet(ctx context.Context, pet Species, coat int, action s
 		// selection. PNG can now copy whole scanlines without conversion.
 		for row := 0; row < n; row++ {
 			src := buf[4*row*n:][:4*n]
-			dst := out.Pix[(i/cols*n+row)*out.Stride+i%cols*n*4:][:4*n]
+			dst := out.Pix[row*out.Stride+i%cols*n*4:][:4*n]
 			for k := 0; k < len(src); k += 4 {
 				a := src[k+3]
 				if a == 255 || a == 0 {
@@ -244,6 +250,11 @@ func (b *SheetBuffer) Sheet(ctx context.Context, pet Species, coat int, action s
 				}
 			}
 		}
+		if i%cols == cols-1 {
+			if err := emit(out, rows); err != nil {
+				return err
+			}
+		}
 	}
-	return out
+	return nil
 }

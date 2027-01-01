@@ -72,7 +72,7 @@ func (s *scene) neckRuff(r skeleton, f coat, creamFur paint) {
 }
 
 // The band is painted in neck coordinates. Its centre sits just below the jaw.
-func (r skeleton) collar(q, neck vec, c paint) paint {
+func (r *skeleton) collar(q, neck vec, c paint) paint {
 	if r.nap > .65 || q.y < 6 {
 		return c
 	}

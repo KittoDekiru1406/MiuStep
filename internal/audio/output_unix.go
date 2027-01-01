@@ -1,35 +1,20 @@
-//go:build darwin || linux
+//go:build linux
 
 package audio
 
 import (
-	"os"
+	"bytes"
 	"os/exec"
-	"runtime"
 )
 
+// aplay reads a complete WAV from stdin. The process owns no user files.
 func output(b []byte) (func() error, func()) {
-	fail := func(err error) (func() error, func()) { return func() error { return err }, nil }
-	f, err := os.CreateTemp("", "miustep-*.wav")
-	if err != nil {
-		return fail(err)
-	}
-	path := f.Name()
-	_, err = f.Write(b)
-	f.Close()
-	cmd := exec.Command("aplay", "-q", path)
-	if runtime.GOOS == "darwin" {
-		cmd = exec.Command("/usr/bin/afplay", path)
-	}
-	if err == nil {
-		err = cmd.Start()
-	}
-	if err != nil {
-		os.Remove(path)
-		return fail(err)
+	cmd := exec.Command("aplay", "-q")
+	cmd.Stdin = bytes.NewReader(b)
+	if err := cmd.Start(); err != nil {
+		return func() error { return err }, nil
 	}
 	return func() error {
-		defer os.Remove(path)
 		err := cmd.Wait()
 		if cmd.ProcessState != nil && cmd.ProcessState.ExitCode() == -1 {
 			return nil
